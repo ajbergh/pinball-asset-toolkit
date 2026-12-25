@@ -1,0 +1,23 @@
+# Codex implementation prompts
+
+Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complete tests and inspect CI before merging.
+
+## PR 1 — Discovery and machine identity
+
+> Read README.md, ROADMAP.md, AGENTS.md and docs/ARCHITECTURE.md. Implement Phase 1: machine and edition schemas, URL source records, discovery adapter interfaces, source provenance, deterministic candidate deduplication, and authorized public HTML image/srcset discovery. Use local HTML fixtures for tests (no live network in CI). Maintain explicit distinction between 2026 Stern AC/DC Remastered Premium and Limited Edition and earlier AC/DC tables. Add CLI discover command with a dry-run mode and explain limits. Update docs/ROADMAP.md with evidence. Commit on a feature branch and open a PR. Do not merge before CI passes.
+
+## PR 2 — HTTP acquisition
+
+> Implement Phase 2 with opt-in downloads, domain-specific rate limiting, safe redirect/host checks, timeouts, retries, content validation, resumable sessions and preserved source bytes. No bypasses of access controls. Add fixture HTTP server tests and provenance/manifests. Open PR; validate CI.
+
+## PR 3 — Perceptual dedup / quality
+
+> Implement Phase 3 with a reviewed set of benign fixture images, pHash/dHash, exposure and sharpness scoring, false-positive safeguards and deterministic highest-quality selection; retain unique viewpoints. Benchmark and document limitations. Open PR after tests.
+
+## PR 4 — Playfield crop / homography
+
+> Implement Phase 4 using user-confirmable polygon corners and calibration points first, plus confidence-gated automatic contours. Export both original and perspective-normalized outputs with transforms and accuracy metrics; add synthetic tests. Open PR after tests.
+
+## Later phases
+
+Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.
