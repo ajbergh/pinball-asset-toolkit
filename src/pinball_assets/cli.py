@@ -6,10 +6,6 @@ import argparse
 import json
 from pathlib import Path
 
-from pinball_assets.discovery import write_discovery
-from pinball_assets.machine import validate_machine
-from pinball_assets.providers import SavedHtmlProvider, SeedProvider
-
 from pinball_assets.core import (
     ingest,
     initialize,
@@ -19,6 +15,9 @@ from pinball_assets.core import (
     report,
     workspace_path,
 )
+from pinball_assets.discovery import write_discovery
+from pinball_assets.machine import validate_machine
+from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 
 
 def main(argv: list[str] | None = None) -> int:
