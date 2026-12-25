@@ -36,3 +36,29 @@ def test_normalize_preserves_query():
     assert normalize_url("https://EXAMPLE.org/a?w=100#fragment") == (
         "https://example.org/a?w=100"
     )
+
+
+def test_catalog_accumulation(tmp_path):
+    from pinball_assets.discovery import write_discovery
+    import json
+
+    config = {"machine": {"id": "demo"}}
+    html = tmp_path / "gallery.html"
+    html.write_text('<img src="/a.jpg">', encoding="utf-8")
+    first = discover(config, html, "https://example.org/one", observed_at="one")
+    path = write_discovery(tmp_path, first)
+    html.write_text('<img src="/a.jpg"><img src="/b.jpg">', encoding="utf-8")
+    second = discover(config, html, "https://example.org/two", observed_at="two")
+    write_discovery(tmp_path, second)
+    result = json.loads(path.read_text(encoding="utf-8"))
+    assert len(result["candidates"]) == 2
+    assert len(result["candidates"][0]["sources"]) == 2
+
+
+def test_machine_identity():
+    from pinball_assets.machine import validate_machine
+
+    machine = {"id": "demo", "name": "Demo", "manufacturer": "Example", "year": 2026}
+    validate_machine(machine)
+    with pytest.raises(ValueError):
+        validate_machine({**machine, "editions": ["Premium", "premium"]})
