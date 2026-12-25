@@ -37,9 +37,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--replace-catalog", action="store_true")
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--limit", type=int, default=50)
+    parser.add_argument("--refresh", action="store_true", help="Refetch cached images")
     args = parser.parse_args(argv)
     config = load_config(args.config)
     folder = workspace_path(args.config, config)
+    if args.live and args.html:
+        parser.error("--live and --html are mutually exclusive")
+    if args.command == "download" and args.dry_run:
+        parser.error("--dry-run is only supported for discovery")
     client = None
     if args.live or args.command == "download":
         policy = config.get("source_policy", {})
@@ -50,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         catalog = json.loads((folder / "metadata" / "discovery.json").read_text())
         if catalog["machine"]["id"] != config["machine"]["id"]:
             parser.error("Catalog machine mismatch")
-        records = acquire_images(folder, catalog, client, args.limit)
+        records = acquire_images(folder, catalog, client, args.limit, args.refresh)
         print(f"Imported {import_downloads(folder)} unique images")
         print(json.dumps(records, indent=2))
         return int(any(r["status"] == "failed" for r in records))
