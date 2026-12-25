@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+from pinball_assets.acquisition import acquire_images, import_downloads, live_discover
 from pinball_assets.core import (
     ingest,
     initialize,
@@ -16,6 +17,7 @@ from pinball_assets.core import (
     workspace_path,
 )
 from pinball_assets.discovery import write_discovery
+from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 
@@ -24,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pinball-assets")
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
-                            "status", "discover"]
+                            "status", "discover", "download"]
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -33,9 +35,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--edition", default="unverified")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--replace-catalog", action="store_true")
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--limit", type=int, default=50)
     args = parser.parse_args(argv)
     config = load_config(args.config)
     folder = workspace_path(args.config, config)
+    client = None
+    if args.live or args.command == "download":
+        policy = config.get("source_policy", {})
+        if not policy.get("allow_network_downloads") or not args.live:
+            parser.error("Network access requires config opt-in and --live")
+        client = PublicClient(policy.get("approved_hosts", []))
+    if args.command == "download":
+        catalog = json.loads((folder / "metadata" / "discovery.json").read_text())
+        if catalog["machine"]["id"] != config["machine"]["id"]:
+            parser.error("Catalog machine mismatch")
+        records = acquire_images(folder, catalog, client, args.limit)
+        print(f"Imported {import_downloads(folder)} unique images")
+        print(json.dumps(records, indent=2))
+        return int(any(r["status"] == "failed" for r in records))
     if args.command == "discover":
         validate_machine(config["machine"])
         if args.html and not args.page_url:
@@ -44,12 +62,16 @@ def main(argv: list[str] | None = None) -> int:
             SavedHtmlProvider(args.html, args.page_url, args.edition)
             if args.html else SeedProvider()
         )
-        result = provider.collect(config)
+        if args.live:
+            result, errors = live_discover(config, client, folder)
+            print(json.dumps(errors, indent=2))
+        else:
+            result = provider.collect(config)
         if args.dry_run:
             print(json.dumps(result, indent=2))
         else:
             print(f"Created {write_discovery(folder, result, args.replace_catalog)}")
-        return 0
+        return int(bool(errors)) if args.live else 0
     if args.command in ("init", "run"):
         initialize(folder)
     if args.command in ("ingest", "run"):
