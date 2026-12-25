@@ -7,7 +7,7 @@ import hashlib
 import json
 import shutil
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
@@ -20,7 +20,7 @@ def load_config(config_path: Path) -> dict:
     """Read YAML and validate minimal version-zero fields."""
     data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("machine"), dict):
-        raise ValueError("Configuration requires a machine object")
+        raise TypeError("Configuration requires a machine object")
     machine_id = data["machine"].get("id")
     if not isinstance(machine_id, str) or not machine_id:
         raise ValueError("machine.id must be a nonempty string")
@@ -59,7 +59,7 @@ def _read_manifest(folder: Path) -> list[dict]:
         return []
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
-        raise ValueError("Invalid asset manifest")
+        raise TypeError("Invalid asset manifest")
     return data
 
 
@@ -105,7 +105,7 @@ def ingest(folder: Path, input_dir: Path) -> int:
             "source_paths": [str(source.resolve())],
             "width": size[0],
             "height": size[1],
-            "acquired_at": datetime.now(timezone.utc).isoformat(),
+            "acquired_at": datetime.now(UTC).isoformat(),
             "edition": "unverified",
             "license": "unknown",
             "processed": None,
