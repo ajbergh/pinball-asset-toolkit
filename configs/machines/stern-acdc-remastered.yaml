@@ -1,0 +1,17 @@
+machine:
+  id: stern-acdc-remastered
+  name: "AC/DC Remastered"
+  manufacturer: Stern
+  year: 2026
+  editions:
+    - Premium
+    - Limited Edition
+workspace: output/stern-acdc-remastered
+processing:
+  # Optional rectangular crop, coordinates in EXIF-normalized pixel space.
+  # Remove crop or leave null for full-frame processing.
+  crop: null
+source_policy:
+  allow_network_downloads: false
+  preserve_originals: true
+  redistribution_permission: unknown
