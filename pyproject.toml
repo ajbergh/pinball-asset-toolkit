@@ -13,7 +13,7 @@ authors = [{name = "Pinball Asset Toolkit contributors"}]
 dependencies = ["Pillow>=10,<13", "PyYAML>=6,<7"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1", "pytest-cov>=6,<8", "build>=1,<2", "twine>=6,<7"]
 
 [project.scripts]
 pinball-assets = "pinball_assets.cli:main"
@@ -23,6 +23,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--strict-config --strict-markers -ra"
+xfail_strict = true
 
 [tool.ruff]
 line-length = 100
