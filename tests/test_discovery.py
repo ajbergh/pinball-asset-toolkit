@@ -39,8 +39,9 @@ def test_normalize_preserves_query():
 
 
 def test_catalog_accumulation(tmp_path):
-    from pinball_assets.discovery import write_discovery
     import json
+
+    from pinball_assets.discovery import write_discovery
 
     config = {"machine": {"id": "demo"}}
     html = tmp_path / "gallery.html"
