@@ -118,5 +118,5 @@ class PublicClient:
                 if not location:
                     raise
                 # Each destination must be explicitly approved and pass robots checks.
-                url = destination
+                url = self.validate(urljoin(url, location))
         raise ValueError("Redirect limit exceeded")
