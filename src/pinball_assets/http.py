@@ -5,9 +5,9 @@ from __future__ import annotations
 import ipaddress
 import socket
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
 from pinball_assets.discovery import normalize_url
@@ -21,14 +21,15 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class PublicClient:
-    def __init__(self, hosts, delay=1.0, timeout=15, max_bytes=25_000_000):
+    def __init__(self, hosts, delay=1.0, timeout=15, max_bytes=25_000_000, retries=2):
         self.hosts = {host.lower() for host in hosts}
         self.delay = max(1.0, delay)
         self.timeout = timeout
         self.max_bytes = max_bytes
+        self.retries = max(0, min(5, retries))
         self.last = {}
         self.robots = {}
-        self.opener = build_opener(NoRedirect())
+        self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
     def validate(self, url):
         url = normalize_url(url)
@@ -43,7 +44,7 @@ class PublicClient:
             raise ValueError("Non-public destination")
         return url
 
-    def _request(self, url, limit):
+    def _request_once(self, url, limit):
         url = self.validate(url)
         host = urlsplit(url).hostname
         time.sleep(max(0, self.delay - (time.monotonic() - self.last.get(host, 0))))
@@ -54,6 +55,26 @@ class PublicClient:
             if len(body) > limit:
                 raise ValueError("Response exceeds size limit")
             return body, response.headers.get_content_type()
+
+    def _request(self, url, limit):
+        for attempt in range(self.retries + 1):
+            try:
+                return self._request_once(url, limit)
+            except HTTPError as exc:
+                if exc.code not in {408, 429, 500, 502, 503, 504} or attempt == self.retries:
+                    raise
+                retry_after = exc.headers.get("Retry-After", "")
+                if retry_after:
+                    if not retry_after.isdecimal() or int(retry_after) > 60:
+                        raise
+                    time.sleep(max(2 ** attempt, int(retry_after)))
+                else:
+                    time.sleep(2 ** attempt)
+            except (URLError, TimeoutError):
+                if attempt == self.retries:
+                    raise
+                time.sleep(2 ** attempt)
+        raise RuntimeError("Retry loop exhausted")
 
     def allowed(self, url):
         url = self.validate(url)
