@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -43,9 +43,12 @@ class GalleryParser(HTMLParser):
                 self.links.append((href, "document", "link"))
             elif path.endswith((".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff")):
                 self.links.append((href, "image", "link"))
-        if tag == "meta" and values.get("property") in {"og:image", "og:image:secure_url"}:
-            if values.get("content"):
-                self.links.append((values["content"], "image", "og:image"))
+        if (
+            tag == "meta"
+            and values.get("property") in {"og:image", "og:image:secure_url"}
+            and values.get("content")
+        ):
+            self.links.append((values["content"], "image", "og:image"))
 
 
 def discover(config: dict, html_path: Path | None = None, page_url: str | None = None,
@@ -57,7 +60,7 @@ def discover(config: dict, html_path: Path | None = None, page_url: str | None =
     if html_path is not None and not page_url:
         raise ValueError("Saved HTML requires its original page URL")
     candidates = {}
-    timestamp = observed_at or datetime.now(timezone.utc).isoformat()
+    timestamp = observed_at or datetime.now(UTC).isoformat()
 
     def add(raw, kind, source, label, evidence, priority):
         try:
