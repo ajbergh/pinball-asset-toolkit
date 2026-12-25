@@ -4,7 +4,7 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 ## PR 1 — Discovery and machine identity
 
-> Read README.md, ROADMAP.md, AGENTS.md and docs/ARCHITECTURE.md. Implement Phase 1: machine and edition schemas, URL source records, discovery adapter interfaces, source provenance, deterministic candidate deduplication, and authorized public HTML image/srcset discovery. Use local HTML fixtures for tests (no live network in CI). Maintain explicit distinction between 2026 Stern AC/DC Remastered Premium and Limited Edition and earlier AC/DC tables. Add CLI discover command with a dry-run mode and explain limits. Update docs/ROADMAP.md with evidence. Commit on a feature branch and open a PR. Do not merge before CI passes.
+> Read README.md, ROADMAP.md, AGENTS.md and docs/ARCHITECTURE.md. Implement Phase 1: machine and edition schemas, URL source records, discovery adapter interfaces, source provenance, deterministic candidate deduplication, and authorized public HTML image/srcset discovery. Use local HTML fixtures for tests (no live network in CI). Maintain explicit distinction between 2026 Stern AC/DC Remastered Premium and Limited Edition and earlier AC/DC tables. Add CLI discover command with a dry-run mode and explain limits. Update ROADMAP.md with evidence. Commit on a feature branch and open a PR. Do not merge before CI passes.
 
 ## PR 2 — HTTP acquisition
 
