@@ -6,7 +6,9 @@ import argparse
 import json
 from pathlib import Path
 
-from pinball_assets.discovery import discover, write_discovery
+from pinball_assets.discovery import write_discovery
+from pinball_assets.machine import validate_machine
+from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 
 from pinball_assets.core import (
     ingest,
@@ -31,15 +33,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--page-url", help="Original URL of saved HTML")
     parser.add_argument("--edition", default="unverified")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--replace-catalog", action="store_true")
     args = parser.parse_args(argv)
     config = load_config(args.config)
     folder = workspace_path(args.config, config)
     if args.command == "discover":
-        result = discover(config, args.html, args.page_url, args.edition)
+        validate_machine(config["machine"])
+        if args.html and not args.page_url:
+            parser.error("--html requires --page-url")
+        provider = (
+            SavedHtmlProvider(args.html, args.page_url, args.edition)
+            if args.html else SeedProvider()
+        )
+        result = provider.collect(config)
         if args.dry_run:
             print(json.dumps(result, indent=2))
         else:
-            print(f"Created {write_discovery(folder, result)}")
+            print(f"Created {write_discovery(folder, result, args.replace_catalog)}")
         return 0
     if args.command in ("init", "run"):
         initialize(folder)
