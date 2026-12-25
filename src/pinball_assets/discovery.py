@@ -24,11 +24,15 @@ class GalleryParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.links = []
+        self.json_parts = None
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        if tag == "script" and values.get("type") == "application/ld+json":
+            self.json_parts = []
         if tag in {"img", "source"}:
-            for key in ("src", "data-src", "data-original"):
+            for key in ("src", "data-src", "data-original", "data-full", "data-large-image",
+                        "data-full-url", "data-large_image"):
                 if values.get(key):
                     self.links.append((values[key], "image", key))
             for key in ("srcset", "data-srcset"):
@@ -49,6 +53,39 @@ class GalleryParser(HTMLParser):
             and values.get("content")
         ):
             self.links.append((values["content"], "image", "og:image"))
+
+
+    def handle_data(self, data):
+        if self.json_parts is not None:
+            self.json_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag != "script" or self.json_parts is None:
+            return
+        raw = "".join(self.json_parts)
+        self.json_parts = None
+        try:
+            data = json.loads(raw)
+        except (ValueError, RecursionError):
+            return
+        stack = [data]
+        while stack:
+            item = stack.pop()
+            if isinstance(item, list):
+                stack.extend(item)
+            elif isinstance(item, dict):
+                for key, value in item.items():
+                    if key in {"image", "contentUrl", "thumbnailUrl"}:
+                        values = value if isinstance(value, list) else [value]
+                        for entry in values:
+                            if isinstance(entry, str):
+                                self.links.append((entry, "image", "jsonld:" + key))
+                            elif isinstance(entry, dict):
+                                for field in ("url", "contentUrl"):
+                                    if isinstance(entry.get(field), str):
+                                        self.links.append((entry[field], "image", "jsonld:" + field))
+                    if isinstance(value, (dict, list)):
+                        stack.append(value)
 
 
 def discover(config: dict, html_path: Path | None = None, page_url: str | None = None,
@@ -85,8 +122,11 @@ def discover(config: dict, html_path: Path | None = None, page_url: str | None =
         source = normalize_url(page_url)
         parser = GalleryParser()
         parser.feed(html_path.read_text(encoding="utf-8"))
+        parser.close()
+        priority = min((seed.get("priority", 100) for seed in config.get("discovery", {})
+                        .get("seeds", []) if normalize_url(seed["url"]) == source), default=50)
         for raw, kind, evidence in parser.links:
-            add(raw, kind, source, edition, evidence, 50)
+            add(raw, kind, source, edition, evidence, priority)
     return {"schema_version": 1, "machine": machine,
             "candidates": sorted(candidates.values(), key=lambda x: x["url"])}
 
