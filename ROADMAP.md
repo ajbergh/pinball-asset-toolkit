@@ -23,6 +23,8 @@ The toolkit should acquire *authorized/publicly accessible* pinball research ima
 
 Implement manufacturer + machine + edition schemas, name aliases, verifiable variant traits, discovery-provider interfaces, URL de-duplication, source priority and manual candidate curation. Include Stern retailer/product photo paths, responsive `srcset` and public PDF link discovery where permitted. **Acceptance:** deterministic discovery record for AC/DC Remastered; each candidate has traceable source URL, edition evidence, timestamp and acquisition permissions status. No scraping bypasses.
 
+**Implementation checkpoint:** Offline curated seeds, HTML image/srcset/PDF extraction, URL deduplication, edition labels and provenance are implemented on the Phase 1 branch. Live discovery, provider interfaces, formal machine schema and real-machine acceptance remain outstanding; CI verification pending.
+
 ## Phase 2 — Responsible download and provenance (P0)
 
 Add opt-in HTTP fetching with per-domain rate limiting, robots/terms-aware adapters, retry/backoff, request limits, caching, resumable downloads when supported, content-type validation, license/status metadata and source attribution. Never bypass authentication, paywalls or technical controls. **Acceptance:** fixture-server integration tests; duplicate source records retained; unchanged source-byte checksums.
