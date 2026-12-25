@@ -36,6 +36,7 @@ def live_discover(config, client, folder: Path):
                 for source in candidate["sources"]:
                     if source["page_url"] == final_url:
                         source["requested_page_url"] = url
+                        source["priority"] = seed.get("priority", 100)
             catalog = merge_catalog(catalog, batch)
         except (OSError, ValueError) as exc:
             errors.append({"url": url, "error": str(exc)})
@@ -53,6 +54,11 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
     target = metadata / "acquisition.json"
     previous = json.loads(target.read_text(encoding="utf-8")) if target.exists() else []
     cached = {r["url"]: r for r in previous if r["status"] in {"downloaded", "cached"}}
+    attempts = {}
+    for record in previous:
+        if record['status'] in {'downloaded', 'failed'}:
+            url = record['url']
+            attempts[url] = attempts.get(url, 0) + 1
     records = []
 
     def checkpoint(record):
@@ -68,7 +74,8 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
             int(s["evidence"][:-1]) for s in candidate["sources"]
             if s.get("evidence", "").endswith("w") and s["evidence"][:-1].isdigit()
         ]
-        return (min((s["priority"] for s in candidate["sources"]), default=100),
+        return (attempts.get(candidate["url"], 0),
+                min((s["priority"] for s in candidate["sources"]), default=100),
                 -max(widths, default=0), candidate["url"])
 
     candidates.sort(key=rank)
