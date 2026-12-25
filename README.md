@@ -50,3 +50,16 @@ pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --h
 ```
 
 Discovery extracts candidate URLs from saved HTML and curated seeds, without network requests. Candidate permissions remain unknown; edition labels are supplied by the operator. Seed URLs are starting points, not verified live sources. The catalog is written to metadata/discovery.json (or printed with --dry-run). Successive runs merge observations into the catalog. Use `--replace-catalog` to start over. Dry-run prints only the current discovery batch.
+
+## Live discovery and acquisition (experimental)
+
+Review source terms and set source_policy.allow_network_downloads to true in the machine YAML. Explicitly approve each required HTTPS host. Then run:
+
+```powershell
+pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --live
+pinball-assets download --config configs/machines/stern-acdc-remastered.yaml --live --limit 50
+pinball-assets process --config configs/machines/stern-acdc-remastered.yaml
+pinball-assets package --config configs/machines/stern-acdc-remastered.yaml
+````
+
+Redirects are refused, robots rules checked, and requests bounded. Unknown redistribution rights remain unknown. This is an experimental trusted-local CLI, not a hardened network service; DNS rebinding protection, retry/resume and cache reuse are outstanding. Live dry-run still fetches pages. Source URLs have not been verified against live sites.
