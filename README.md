@@ -67,3 +67,5 @@ Redirects are refused, robots rules checked, and requests bounded. Unknown redis
 Downloaded images are reused by URL when the stored SHA-256 still matches. Use `download --live --refresh` to refetch. Responsive image width hints influence candidate order within source priority. The primary asset manifest retains URL acquisition evidence. Transient HTTP failures receive bounded retries; byte-range resume and redirect support are not implemented.
 
 Use `pinball-assets curate --config <config> --exclude <url>` to exclude an existing candidate, or `--include <url>` to restore it. Repeat flags for multiple URLs. `pinball-assets acquisition-report --config <config>` reports candidate counts, pending downloads and failures. The download limit now counts network attempts, not verified cache hits, so repeated batches can advance.
+
+Redirects now support approved HTTPS destinations, including changed paths, with robots validation at each hop and final URL provenance. Unapproved hosts are refused. DNS pinning is still outstanding; use only as a trusted local CLI.
