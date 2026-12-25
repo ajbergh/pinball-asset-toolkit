@@ -49,4 +49,4 @@ pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --d
 pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --html gallery.html --page-url https://example.org/gallery --edition Premium
 ```
 
-Discovery extracts candidate URLs from saved HTML and curated seeds, without network requests. Candidate permissions remain unknown; edition labels are supplied by the operator. Seed URLs are starting points, not verified live sources. The catalog is written to metadata/discovery.json (or printed with --dry-run). Each run replaces the catalog; multi-page accumulation is future work.
+Discovery extracts candidate URLs from saved HTML and curated seeds, without network requests. Candidate permissions remain unknown; edition labels are supplied by the operator. Seed URLs are starting points, not verified live sources. The catalog is written to metadata/discovery.json (or printed with --dry-run). Successive runs merge observations into the catalog. Use `--replace-catalog` to start over. Dry-run prints only the current discovery batch.
