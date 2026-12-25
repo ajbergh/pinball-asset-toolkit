@@ -1,0 +1,43 @@
+# Pinball Asset Toolkit
+
+A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
+
+**Status:** Phase 0 scaffold and a working **local** acquisition, image inventory, deduplication, cropping, and archive CLI. Automated web discovery, computer-vision perspective correction, and VPX geometry generation are roadmap work, not implemented.
+
+## Quick start (Python 3.11+)
+
+```powershell
+git clone https://github.com/ajbergh/pinball-asset-toolkit.git
+cd pinball-asset-toolkit
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+pinball-assets init --config configs/machines/stern-acdc-remastered.yaml
+pinball-assets ingest --config configs/machines/stern-acdc-remastered.yaml --input "C:\\path\\to\\photos"
+pinball-assets process --config configs/machines/stern-acdc-remastered.yaml
+pinball-assets report --config configs/machines/stern-acdc-remastered.yaml
+pinball-assets package --config configs/machines/stern-acdc-remastered.yaml
+pytest
+```
+
+Image ingestion accepts JPEG, PNG, TIFF, WEBP, BMP, and GIF (first frame) through Pillow; original bytes are copied unchanged, then indexed by SHA-256. Duplicate originals are recorded as source references rather than duplicated. Processing creates EXIF-corrected playfield-oriented bounding-box crops when a crop is configured; otherwise it creates non-destructive full-frame PNG references. **No images are automatically fetched from third-party sites in this initial version.**
+
+## Pipeline and commands
+
+`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory.
+
+Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; downloads and third-party images are ignored by Git. Consult [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Responsible acquisition
+
+Respect site access controls, licenses, robots policies and rate limits. Do not attempt to defeat DRM or paywalls. This project does not grant permission to redistribute third-party photographs, playfield artwork, music, ROMs, or scanned manuals. Output archives are local by default.
+
+## Development
+
+```powershell
+python -m pip install -e ".[dev]"
+ruff check .
+pytest -q
+```
+
+Contributions should keep original files immutable, source provenance traceable, and unverified research distinct from verified machine facts.
