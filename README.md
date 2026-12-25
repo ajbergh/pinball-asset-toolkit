@@ -41,3 +41,12 @@ pytest -q
 ```
 
 Contributions should keep original files immutable, source provenance traceable, and unverified research distinct from verified machine facts.
+
+## Offline discovery (Phase 1 increment)
+
+```powershell
+pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --dry-run
+pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --html gallery.html --page-url https://example.org/gallery --edition Premium
+```
+
+Discovery extracts candidate URLs from saved HTML and curated seeds, without network requests. Candidate permissions remain unknown; edition labels are supplied by the operator. Seed URLs are starting points, not verified live sources. The catalog is written to metadata/discovery.json (or printed with --dry-run). Each run replaces the catalog; multi-page accumulation is future work.
