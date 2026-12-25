@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from pinball_assets.core import ingest
+from pinball_assets.core import ingest, sha256
 from pinball_assets.discovery import discover, merge_catalog
 
 EXTENSIONS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "TIFF": ".tiff",
@@ -60,7 +60,8 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
                 -max(widths, default=0), candidate["url"])
 
     candidates.sort(key=rank)
-    for candidate in candidates[:limit]:
+    new_attempts = 0
+    for candidate in candidates:
         url = candidate["url"]
         record = {"url": url, "sources": candidate["sources"],
                   "permission": candidate.get("permission", "unknown"),
@@ -71,11 +72,14 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
                 name = old["file"]
                 path = cache / name
                 if (Path(name).name == name and path.is_file()
-                        and hashlib.sha256(path.read_bytes()).hexdigest() == old["sha256"]):
+                        and sha256(path) == old["sha256"]):
                     record.update({k: old[k] for k in ("sha256", "file", "bytes")})
                     record["status"] = "cached"
                     records.append(record)
                     continue
+            if new_attempts >= limit:
+                continue
+            new_attempts += 1
             body, mime = client.get(url)
             if not mime.startswith("image/"):
                 raise ValueError("Expected image content type")
@@ -97,7 +101,6 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
     temporary = target.with_suffix(".tmp")
     temporary.write_text(json.dumps(previous + records, indent=2), encoding="utf-8")
     temporary.replace(target)
-    # The existing ingestion API prohibits sources inside its workspace.
     return records
 
 
@@ -107,9 +110,16 @@ def import_downloads(folder: Path):
     import tempfile
 
     with tempfile.TemporaryDirectory(dir=folder.parent) as staging:
-        for path in (folder / "downloads").iterdir():
-            if path.is_file():
-                shutil.copyfile(path, Path(staging) / path.name)
+        history = json.loads(
+            (folder / "metadata" / "acquisition.json").read_text(encoding="utf-8")
+        )
+        for record in history:
+            name = record.get("file")
+            if not name or Path(name).name != name:
+                continue
+            path = folder / "downloads" / name
+            if path.is_file() and not path.is_symlink() and sha256(path) == record.get("sha256"):
+                shutil.copyfile(path, Path(staging) / name)
         added = ingest(folder, Path(staging))
     manifest = folder / "metadata" / "assets.json"
     assets = json.loads(manifest.read_text(encoding="utf-8"))
