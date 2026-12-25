@@ -1,0 +1,35 @@
+import pytest
+
+from pinball_assets.curation import acquisition_summary, curate
+from pinball_assets.discovery import write_discovery
+from pinball_assets.http import PublicClient
+
+
+def test_curation(tmp_path):
+    url = "https://example.org/a.jpg"
+    catalog = {"machine": {"id": "demo"}, "schema_version": 1,
+               "candidates": [{"url": url, "kind": "image", "sources": []}]}
+    curate(catalog, exclude=[url])
+    write_discovery(tmp_path, catalog)
+    assert acquisition_summary(tmp_path)["eligible_images"] == 0
+    curate(catalog, include=[url])
+    write_discovery(tmp_path, catalog, replace=True)
+    assert acquisition_summary(tmp_path)["statuses"] == {"pending": 1}
+    with pytest.raises(ValueError):
+        curate(catalog, include=["https://example.org/unknown"])
+
+
+@pytest.mark.parametrize("url", [
+    "http://example.org/a", "https://other.example/a", "https://example.org:8443/a",
+])
+def test_reject_unapproved_destination(url):
+    with pytest.raises(ValueError):
+        PublicClient(["example.org"]).validate(url)
+
+
+def test_reject_private_dns(monkeypatch):
+    monkeypatch.setattr("socket.getaddrinfo", lambda *a, **kw: [
+        (2, 1, 6, "", ("127.0.0.1", 443)),
+    ])
+    with pytest.raises(ValueError):
+        PublicClient(["example.org"]).validate("https://example.org/a")
