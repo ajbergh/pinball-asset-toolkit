@@ -1,0 +1,84 @@
+# Engineering Roadmap — Pinball Asset Toolkit
+
+**Version:** 0.1 (2026-12-25)  
+**Reference machine:** Stern AC/DC Remastered (Premium / Limited Edition)  
+**Primary integration:** [vpx-mcp](https://github.com/ajbergh/vpx-mcp)  
+**Guiding principle:** Build a useful local workflow first; add responsible internet discovery and advanced reconstruction incrementally.
+
+## Definition of done
+
+The toolkit should acquire *authorized/publicly accessible* pinball research images with provenance, preserve originals, detect duplicates, isolate playfields and parts, derive trustworthy coordinate maps, and export portable, versioned machine-readable asset packs for VPX-MCP. Each phase requires tests, documentation, and a real machine acceptance run. Do not claim detection/reconstruction accuracy without benchmark evidence.
+
+## Current baseline — Phase 0 (scaffold)
+
+- [x] Python src-layout package, installable CLI, basic configuration and machine ID.
+- [x] Local workspace creation, immutable original-image copies, SHA-256 duplicate detection.
+- [x] Deterministic inventory manifests and PNG processing with optional explicit rectangular crop.
+- [x] ZIP export, unit/integration tests, CI workflow, licensing guardrails and agent instructions.
+- [ ] First full real-image acceptance run; validate coverage on AC/DC Remastered.
+- [ ] Research and source discovery engine (not in scaffold).
+- [ ] Automatic playfield detection and advanced segmentation (not in scaffold).
+
+## Phase 1 — Machine identity and source research (P0)
+
+Implement manufacturer + machine + edition schemas, name aliases, verifiable variant traits, discovery-provider interfaces, URL de-duplication, source priority and manual candidate curation. Include Stern retailer/product photo paths, responsive `srcset` and public PDF link discovery where permitted. **Acceptance:** deterministic discovery record for AC/DC Remastered; each candidate has traceable source URL, edition evidence, timestamp and acquisition permissions status. No scraping bypasses.
+
+## Phase 2 — Responsible download and provenance (P0)
+
+Add opt-in HTTP fetching with per-domain rate limiting, robots/terms-aware adapters, retry/backoff, request limits, caching, resumable downloads when supported, content-type validation, license/status metadata and source attribution. Never bypass authentication, paywalls or technical controls. **Acceptance:** fixture-server integration tests; duplicate source records retained; unchanged source-byte checksums.
+
+## Phase 3 — Image QA and perceptual deduplication (P0)
+
+EXIF normalization, perceptual hash/dHash, visual near-duplicate clustering, sharpness and blur scoring, resolution and occlusion heuristics, source selection preserving multiple angles. **Acceptance:** benchmark gallery with labels; demonstrably retained unique angles and selected higher-resolution duplicates.
+
+## Phase 4 — Playfield boundary detection / perspective (P0)
+
+Manual polygon/landmark overrides first, followed by CV contour and homography tools with confidence thresholds. Export cropped, rectified and unmodified images separately. **Acceptance:** known-corner fixture produces bounded geometric error; uncertain images stay unrectified; transformation matrices and landmarks recorded.
+
+## Phase 5 — Component identification and segmentation (P1)
+
+Edition-aware taxonomy (ramps, plastics, inserts, flippers, cannon, bell, train, TNT assembly, wiring), source-linked masks, tight crops, optional transparency, manual QA overrides. **Acceptance:** per-part references and segmentation quality scores; no invented artwork; uncertain categories explicitly marked.
+
+## Phase 6 — Alignment, compositing and coverage maps (P1)
+
+Multi-photo feature matching, artifact suppression, overlap blending, photometric normalization, occlusion masks, missing-region map. **Acceptance:** synthetic and photographed regression cases; every pixel of composite traceable to actual photos; no generative fill.
+
+## Phase 7 — Video and document research (P1)
+
+Permitted video frame sampling with timestamp and blur/duplicate ranking; manufacturer manuals, parts lists, service diagrams and ruleset references with licensing provenance. **Acceptance:** deterministic extraction from local test video and PDF fixtures; no redistributed restricted material.
+
+## Phase 8 — Geometry, normalized coordinates and VPX references (P1)
+
+Validated playfield dimensions (never assumed), coordinate transform registry, ramp/insert/component placement and uncertainty, overlay previews; export `asset-manifest.v1.json`, `playfield-map.v1.json` and a formal JSON Schema. **Acceptance:** schema validation plus VPX-MCP consumer fixture; coordinates reproducibly derived from source landmarks.
+
+## Phase 9 — Asset browser and packaging (P1)
+
+Offline searchable gallery, contact sheets, machine/edition/source filters, original-vs-derived comparison, copyright flags, asset quality dashboards and coverage reports. **Acceptance:** offline browser from extracted ZIP; broken-link-free manifest and asset references.
+
+## Phase 10 — VPX-MCP interoperability and resource-table support (P1)
+
+Versioned exchange contract; asset packs importable by vpx-mcp; a guided mapping workflow for VPW example table, nFozzy, Fleep and permitted manufacturer-compatible assets. Keep code repositories independent. **Acceptance:** end-to-end dry run with current vpx-mcp API; no unsafe writes to real VPX tables without explicit opt-in.
+
+## Phase 11 — Local service / MCP interface (P2)
+
+Expose read-only research, search, manifests, status and image inspection; introduce explicit, sandboxed write operations later. **Acceptance:** integration tests; bounded filesystem roots; predictable operations and error semantics.
+
+## Phase 12 — Multi-machine qualification and release (P2)
+
+Qualify AC/DC Remastered, Medieval Madness, Attack from Mars, Godzilla and another modern Stern machine. Windows/macOS/Linux test matrix, performance profiling, security audit, documentation, licensing review and package release. **Acceptance:** repeatable machine-specific packs and reproducible manifests across platforms.
+
+## Autonomous engineering cadence
+
+1. Work in one narrowly scoped feature branch per phase; maintain `docs/CODEX_PROMPTS.md` with concrete tasks.
+2. Implement code and fixtures, add negative tests, run `ruff check .` and `pytest -q`.
+3. Document behavior honestly; update this checklist and a progress report in the relevant PR.
+4. Open a PR with test evidence; merge only after checks pass and changes are reviewed or explicitly authorized.
+5. Never commit fetched third-party imagery or other licensed payloads. Keep local image bundles out of Git.
+
+## Important research pitfalls
+
+- Remastered and older Stern AC/DC machines must not be silently mixed.
+- Premium and Limited Edition must retain edition labels even for shared hardware.
+- Source imagery may not have redistribution permission, regardless of public accessibility.
+- Full photographic playfield views often contain severe occlusion; preserve known gaps.
+- Position estimates are not measured mechanical specifications.
