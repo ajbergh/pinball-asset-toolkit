@@ -63,3 +63,24 @@ def test_machine_identity():
     validate_machine(machine)
     with pytest.raises(ValueError):
         validate_machine({**machine, "editions": ["Premium", "premium"]})
+
+
+def test_structured_gallery_metadata(tmp_path):
+    page = tmp_path / "gallery.html"
+    page.write_text(
+        '<img src="/thumb.jpg" data-full="/original.jpg">'
+        '<script type="application/ld+json">'
+        '{"image":[{"contentUrl":"/full.png"},"/other.jpg"]}'
+        '</script>',
+        encoding="utf-8",
+    )
+    config = {"machine": {"id": "demo"}, "discovery": {"seeds": [
+        {"url": "https://example.org/gallery", "priority": 10},
+    ]}}
+    catalog = discover(config, page, "https://example.org/gallery")
+    images = {c["url"]: c for c in catalog["candidates"] if c["kind"] == "image"}
+    assert set(images) == {
+        "https://example.org/thumb.jpg", "https://example.org/original.jpg",
+        "https://example.org/full.png", "https://example.org/other.jpg",
+    }
+    assert images["https://example.org/full.png"]["sources"][0]["priority"] == 10
