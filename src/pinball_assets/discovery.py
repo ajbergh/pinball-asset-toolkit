@@ -88,8 +88,32 @@ def discover(config: dict, html_path: Path | None = None, page_url: str | None =
             "candidates": sorted(candidates.values(), key=lambda x: x["url"])}
 
 
-def write_discovery(folder: Path, result: dict) -> Path:
+def merge_catalog(previous: dict, current: dict) -> dict:
+    """Merge observations without losing source or edition evidence."""
+    if previous["schema_version"] != current["schema_version"]:
+        raise ValueError("Incompatible catalog schema")
+    if previous["machine"]["id"] != current["machine"]["id"]:
+        raise ValueError("Cannot merge different machines")
+    records = {}
+    for catalog in (previous, current):
+        for candidate in catalog["candidates"]:
+            record = records.setdefault(candidate["url"], {
+                **candidate, "sources": [],
+            })
+            if record["kind"] == "page" and candidate["kind"] != "page":
+                record["kind"] = candidate["kind"]
+            for source in candidate["sources"]:
+                if source not in record["sources"]:
+                    record["sources"].append(source)
+    return {**current, "candidates": sorted(records.values(), key=lambda x: x["url"])}
+
+
+def write_discovery(folder: Path, result: dict, replace: bool = False) -> Path:
     target = folder / "metadata" / "discovery.json"
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if target.exists() and not replace:
+        result = merge_catalog(json.loads(target.read_text(encoding="utf-8")), result)
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(target)
     return target
