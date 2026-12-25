@@ -15,3 +15,17 @@ source_policy:
   allow_network_downloads: false
   preserve_originals: true
   redistribution_permission: unknown
+discovery:
+  seeds:
+    - url: https://www.sternpinball.com/game/ac-dc-remastered/premium/
+      edition: Premium
+      priority: 10
+    - url: https://www.sternpinball.com/game/ac-dc-remastered/limited-edition/
+      edition: Limited Edition
+      priority: 10
+    - url: https://pinside.com/pinball/machine/ac-dc-remastered-premium/gallery
+      edition: Premium
+      priority: 30
+    - url: https://pinside.com/pinball/machine/ac-dc-remastered-le/gallery
+      edition: Limited Edition
+      priority: 30

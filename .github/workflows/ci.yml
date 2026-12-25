@@ -3,9 +3,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    timeout-minutes: 15
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -22,4 +31,8 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Test
-        run: pytest -q
+        if: ${{ !cancelled() }}
+        run: python -m pytest -q
+      - name: CLI smoke test
+        if: ${{ !cancelled() }}
+        run: pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --dry-run

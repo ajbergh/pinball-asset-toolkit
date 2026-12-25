@@ -15,16 +15,41 @@ from pinball_assets.core import (
     report,
     workspace_path,
 )
+from pinball_assets.discovery import write_discovery
+from pinball_assets.machine import validate_machine
+from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pinball-assets")
-    parser.add_argument("command", choices=["init", "ingest", "process", "report", "package", "run", "status"])
+    parser.add_argument(
+        "command", choices=["init", "ingest", "process", "report", "package", "run",
+                            "status", "discover"]
+    )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
+    parser.add_argument("--html", type=Path, help="Saved public HTML page")
+    parser.add_argument("--page-url", help="Original URL of saved HTML")
+    parser.add_argument("--edition", default="unverified")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--replace-catalog", action="store_true")
     args = parser.parse_args(argv)
     config = load_config(args.config)
     folder = workspace_path(args.config, config)
+    if args.command == "discover":
+        validate_machine(config["machine"])
+        if args.html and not args.page_url:
+            parser.error("--html requires --page-url")
+        provider = (
+            SavedHtmlProvider(args.html, args.page_url, args.edition)
+            if args.html else SeedProvider()
+        )
+        result = provider.collect(config)
+        if args.dry_run:
+            print(json.dumps(result, indent=2))
+        else:
+            print(f"Created {write_discovery(folder, result, args.replace_catalog)}")
+        return 0
     if args.command in ("init", "run"):
         initialize(folder)
     if args.command in ("ingest", "run"):
