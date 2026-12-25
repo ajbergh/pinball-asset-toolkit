@@ -6,7 +6,7 @@ import ipaddress
 import socket
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
@@ -96,6 +96,30 @@ class PublicClient:
         return parser.can_fetch(AGENT, url)
 
     def get(self, url):
-        if not self.allowed(url):
-            raise ValueError("Disallowed by robots policy")
-        return self._request(url, self.max_bytes)
+        # Redirects are followed explicitly, never by urllib. Recheck policy at every hop.
+        visited = set()
+        for _ in range(6):
+            url = self.validate(url)
+            if url in visited:
+                raise ValueError("Redirect loop")
+            visited.add(url)
+            if not self.allowed(url):
+                raise ValueError("Disallowed by robots policy")
+            try:
+                return self._request(url, self.max_bytes)
+            except HTTPError as exc:
+                if exc.code not in {301, 302, 303, 307, 308}:
+                    raise
+                location = exc.headers.get("Location")
+                if not location:
+                    raise
+                # Restrict to same origin so relative HTML URLs retain their original host.
+                destination = self.validate(urljoin(url, location))
+                if urlsplit(destination).netloc != urlsplit(url).netloc:
+                    raise ValueError("Cross-origin redirect refused") from exc
+                # HTML discovery needs the final page URL; refuse path-changing redirects
+                # until the transport returns final URL provenance.
+                if urlsplit(destination).path != urlsplit(url).path:
+                    raise ValueError("Path-changing redirect refused") from exc
+                url = destination
+        raise ValueError("Redirect limit exceeded")
