@@ -27,6 +27,7 @@ class PublicClient:
         self.timeout = timeout
         self.max_bytes = max_bytes
         self.retries = max(0, min(5, retries))
+        self.final_url = None
         self.last = {}
         self.robots = {}
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
@@ -97,6 +98,7 @@ class PublicClient:
 
     def get(self, url):
         # Redirects are followed explicitly, never by urllib. Recheck policy at every hop.
+        self.final_url = None
         visited = set()
         for _ in range(6):
             url = self.validate(url)
@@ -106,20 +108,15 @@ class PublicClient:
             if not self.allowed(url):
                 raise ValueError("Disallowed by robots policy")
             try:
-                return self._request(url, self.max_bytes)
+                result = self._request(url, self.max_bytes)
+                self.final_url = url
+                return result
             except HTTPError as exc:
                 if exc.code not in {301, 302, 303, 307, 308}:
                     raise
                 location = exc.headers.get("Location")
                 if not location:
                     raise
-                # Restrict to same origin so relative HTML URLs retain their original host.
-                destination = self.validate(urljoin(url, location))
-                if urlsplit(destination).netloc != urlsplit(url).netloc:
-                    raise ValueError("Cross-origin redirect refused") from exc
-                # HTML discovery needs the final page URL; refuse path-changing redirects
-                # until the transport returns final URL provenance.
-                if urlsplit(destination).path != urlsplit(url).path:
-                    raise ValueError("Path-changing redirect refused") from exc
+                # Each destination must be explicitly approved and pass robots checks.
                 url = destination
         raise ValueError("Redirect limit exceeded")
