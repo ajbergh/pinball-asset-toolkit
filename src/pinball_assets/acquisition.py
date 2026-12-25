@@ -30,7 +30,12 @@ def live_discover(config, client, folder: Path):
                 raise ValueError("Expected HTML")
             path = cache / (hashlib.sha256(url.encode()).hexdigest() + ".html")
             path.write_text(body.decode("utf-8", errors="replace"), encoding="utf-8")
-            batch = discover(config, path, url, seed.get("edition", "unverified"))
+            final_url = getattr(client, "final_url", None) or url
+            batch = discover(config, path, final_url, seed.get("edition", "unverified"))
+            for candidate in batch["candidates"]:
+                for source in candidate["sources"]:
+                    if source["page_url"] == final_url:
+                        source["requested_page_url"] = url
             catalog = merge_catalog(catalog, batch)
         except (OSError, ValueError) as exc:
             errors.append({"url": url, "error": str(exc)})
@@ -74,6 +79,7 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
                 if (Path(name).name == name and path.is_file()
                         and sha256(path) == old["sha256"]):
                     record.update({k: old[k] for k in ("sha256", "file", "bytes")})
+                    record["final_url"] = old.get("final_url", url)
                     record["status"] = "cached"
                     records.append(record)
                     continue
@@ -81,6 +87,7 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
                 continue
             new_attempts += 1
             body, mime = client.get(url)
+            record["final_url"] = getattr(client, "final_url", None) or url
             if not mime.startswith("image/"):
                 raise ValueError("Expected image content type")
             with Image.open(io.BytesIO(body)) as image:
