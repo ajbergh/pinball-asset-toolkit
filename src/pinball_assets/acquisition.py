@@ -54,6 +54,13 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
     previous = json.loads(target.read_text(encoding="utf-8")) if target.exists() else []
     cached = {r["url"]: r for r in previous if r["status"] in {"downloaded", "cached"}}
     records = []
+
+    def checkpoint(record):
+        records.append(record)
+        temporary = target.with_suffix(".tmp")
+        temporary.write_text(json.dumps(previous + records, indent=2), encoding="utf-8")
+        temporary.replace(target)
+
     candidates = [c for c in catalog["candidates"] if c["kind"] == "image"
                   and c.get("permission") != "denied" and not c.get("excluded")]
     def rank(candidate):
@@ -77,11 +84,11 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
                 name = old["file"]
                 path = cache / name
                 if (Path(name).name == name and path.is_file()
-                        and sha256(path) == old["sha256"]):
+                        and not path.is_symlink() and sha256(path) == old["sha256"]):
                     record.update({k: old[k] for k in ("sha256", "file", "bytes")})
                     record["final_url"] = old.get("final_url", url)
                     record["status"] = "cached"
-                    records.append(record)
+                    checkpoint(record)
                     continue
             if new_attempts >= limit:
                 continue
@@ -104,10 +111,9 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
                            "file": path.name, "bytes": len(body)})
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
             record.update({"status": "failed", "error": str(exc)})
-        records.append(record)
-    temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps(previous + records, indent=2), encoding="utf-8")
-    temporary.replace(target)
+        checkpoint(record)
+    if not target.exists():
+        target.write_text("[]", encoding="utf-8")
     return records
 
 
