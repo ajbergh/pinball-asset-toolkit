@@ -1,7 +1,6 @@
 """Download selected image candidates and retain source evidence."""
 
 import hashlib
-import io
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -100,22 +99,28 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
             if new_attempts >= limit:
                 continue
             new_attempts += 1
-            body, mime = client.get(url)
-            record["final_url"] = getattr(client, "final_url", None) or url
-            if not mime.startswith("image/"):
+            partial = cache / (hashlib.sha256(url.encode()).hexdigest() + ".part")
+            info = client.fetch(url, partial)
+            record["final_url"] = info.get("final_url") or url
+            record["resumed"] = bool(info.get("resumed"))
+            if not info["content_type"].startswith("image/"):
+                partial.unlink(missing_ok=True)
                 raise ValueError("Expected image content type")
-            with Image.open(io.BytesIO(body)) as image:
-                extension = EXTENSIONS.get(image.format)
-                image.verify()
+            try:
+                with Image.open(partial) as image:
+                    extension = EXTENSIONS.get(image.format)
+                    image.verify()
+            except (OSError, ValueError, Image.DecompressionBombError):
+                partial.unlink(missing_ok=True)
+                raise
             if extension is None:
+                partial.unlink(missing_ok=True)
                 raise ValueError("Unsupported image format")
-            digest = hashlib.sha256(body).hexdigest()
+            digest = sha256(partial)
             path = cache / (digest + extension)
-            temporary = path.with_suffix(path.suffix + ".tmp")
-            temporary.write_bytes(body)
-            temporary.replace(path)
+            partial.replace(path)
             record.update({"sha256": digest, "status": "downloaded",
-                           "file": path.name, "bytes": len(body)})
+                           "file": path.name, "bytes": info["bytes"]})
         except (OSError, ValueError, Image.DecompressionBombError) as exc:
             record.update({"status": "failed", "error": str(exc)})
         checkpoint(record)

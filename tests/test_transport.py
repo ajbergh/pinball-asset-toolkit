@@ -14,7 +14,7 @@ from PIL import Image
 
 from pinball_assets.acquisition import acquire_images, import_downloads, live_discover
 from pinball_assets.discovery import normalize_url
-from pinball_assets.http import PinnedHTTPConnection, PublicClient
+from pinball_assets.http import IncompleteTransfer, PinnedHTTPConnection, PublicClient
 
 ROBOTS = "User-agent: *\nCrawl-delay: 1\nDisallow: /private\n"
 
@@ -25,9 +25,18 @@ def _jpeg():
     return stream.getvalue()
 
 
+def _range_offset(header):
+    if header.startswith("bytes=") and header.endswith("-"):
+        digits = header[len("bytes="):-1]
+        if digits.isdigit():
+            return int(digits)
+    return None
+
+
 class FixtureHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     hits: ClassVar[list[str]] = []
+    ranges: ClassVar[list[str]] = []
     flaky = 0
 
     def log_message(self, *args):
@@ -43,8 +52,31 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if body:
             self.wfile.write(body)
 
+    def _send_bounded(self, body, content_type="image/jpeg", ignore_range=False):
+        offset = None if ignore_range else _range_offset(self.headers.get("Range", ""))
+        if offset:
+            if offset >= len(body):
+                self._send(416, b"", "text/plain")
+                return
+            self._send(206, body[offset:], content_type, {
+                "Content-Range": f"bytes {offset}-{len(body) - 1}/{len(body)}",
+            })
+            return
+        self._send(200, body, content_type)
+
+    def _send_truncated(self, body):
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body[: len(body) // 2])
+        self.wfile.flush()
+        self.close_connection = True
+
     def do_GET(self):
         type(self).hits.append(self.path)
+        if "Range" in self.headers:
+            type(self).ranges.append(self.headers["Range"])
         path = urlsplit(self.path).path
         if path == "/robots.txt":
             self._send(200, ROBOTS.encode(), "text/plain")
@@ -53,7 +85,14 @@ class FixtureHandler(BaseHTTPRequestHandler):
         elif path == "/gallery/new":
             self._send(200, b'<img src="/images/a.jpg" srcset="/images/a.jpg 320w">')
         elif path == "/images/a.jpg":
-            self._send(200, _jpeg(), "image/jpeg")
+            self._send_bounded(_jpeg())
+        elif path == "/truncated":
+            if _range_offset(self.headers.get("Range", "")) is None:
+                self._send_truncated(_jpeg())
+            else:
+                self._send_bounded(_jpeg())
+        elif path == "/norange":
+            self._send_bounded(_jpeg() * 2, ignore_range=True)
         elif path == "/huge":
             self._send(200, b"x" * 8192, "text/plain")
         elif path == "/flaky":
@@ -69,6 +108,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
 @pytest.fixture
 def server(loopback_sockets):
     FixtureHandler.hits = []
+    FixtureHandler.ranges = []
     FixtureHandler.flaky = 0
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
     thread = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05},
@@ -170,3 +210,59 @@ def test_unvalidated_host_cannot_connect():
 def test_pinned_connection_requires_validated_client():
     with pytest.raises(TypeError):
         PinnedHTTPConnection("example.org")
+
+
+def test_fixture_resume_after_truncated_response(server, client, tmp_path, monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(time, "sleep", lambda seconds: sleeps.append(seconds))
+    target = tmp_path / "image.part"
+    info = client.fetch(f"http://{server}/truncated", target)
+    assert info["bytes"] == len(_jpeg())
+    assert info["resumed"] is True
+    assert info["final_url"] == f"http://{server}/truncated"
+    assert target.read_bytes() == _jpeg()
+    assert FixtureHandler.ranges == [f"bytes={len(_jpeg()) // 2}-"]
+    assert sleeps  # one bounded retry after the incomplete transfer
+
+
+def test_fixture_partial_file_retained_for_later_resume(server, client, tmp_path):
+    client.retries = 0
+    target = tmp_path / "image.part"
+    with pytest.raises(IncompleteTransfer):
+        client.fetch(f"http://{server}/truncated", target)
+    partial = target.read_bytes()
+    assert 0 < len(partial) < len(_jpeg())
+    client.retries = 2
+    info = client.fetch(f"http://{server}/truncated", target)
+    assert info["resumed"] is True
+    assert target.read_bytes() == _jpeg()
+
+
+def test_fixture_resume_restarts_when_range_ignored(server, client, tmp_path):
+    target = tmp_path / "image.part"
+    target.write_bytes(b"stale bytes")
+    info = client.fetch(f"http://{server}/norange", target)
+    assert info["resumed"] is False
+    assert info["bytes"] == len(_jpeg() * 2)
+    assert target.read_bytes() == _jpeg() * 2
+
+
+def test_fixture_fetch_discards_oversized_partial(server, client, tmp_path):
+    target = tmp_path / "image.part"
+    with pytest.raises(ValueError, match="size limit"):
+        client.fetch(f"http://{server}/huge", target)
+    assert not target.exists()
+
+
+def test_fixture_acquisition_records_resumed_download(server, client, tmp_path, monkeypatch):
+    monkeypatch.setattr(time, "sleep", lambda seconds: None)
+    url = f"http://{server}/truncated"
+    catalog = {"machine": {"id": "demo"}, "candidates": [
+        {"url": url, "kind": "image", "sources": [], "permission": "unknown"},
+    ]}
+    folder = tmp_path / "workspace"
+    records = acquire_images(folder, catalog, client)
+    assert records[0]["status"] == "downloaded"
+    assert records[0]["resumed"] is True
+    assert records[0]["sha256"] == hashlib.sha256(_jpeg()).hexdigest()
+    assert not list((folder / "downloads").glob("*.part"))

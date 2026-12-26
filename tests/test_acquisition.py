@@ -13,6 +13,11 @@ class FakeClient:
             return stream.getvalue(), "image/jpeg"
         return b'<img src="/test.jpg">', "text/html"
 
+    def fetch(self, url, path):
+        body, mime = self.get(url)
+        path.write_bytes(body)
+        return {"bytes": len(body), "content_type": mime, "final_url": url, "resumed": False}
+
 
 def test_live_to_ingest(tmp_path):
     config = {"machine": {"id": "demo"}, "discovery": {"seeds": [
