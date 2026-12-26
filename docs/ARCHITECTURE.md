@@ -89,6 +89,19 @@ approved hosts, network opt-in and optional year), `POST /api/run` (`discover`, 
 working state lives in `cache/ui/<machine-id>.yaml`; workspaces are `output/<machine-id>`. Errors
 are returned as `{"error": "..."}` with 400/404/500 and shown in the page status panel.
 
+## Local MCP service (v1)
+
+`pinball-assets mcp` serves newline-delimited JSON-RPC 2.0 on stdio (MCP protocol
+`2025-06-18`, negotiating `2025-03-26`/`2024-11-05` when a client asks). It implements
+`initialize`, `ping`, `tools/list` and `tools/call` with read-only tools: `list_machines`,
+`machine_status`, `list_assets`, `inspect_asset`, `acquisition_report`, `list_candidates`,
+`get_manifest` and `list_workspaces`. Every tool takes a machine id from the bundled machine
+list (VPMU snapshot plus curated Stern SPIKE 3 releases) and resolves it under the output root;
+no tool accepts a filesystem path, so workspace containment holds by construction. Tool
+failures return MCP `isError: true` content with the reason; protocol failures return JSON-RPC
+errors (`-32700`/`-32600`/`-32601`/`-32602`). Notifications receive no response. The service is
+read-only; writes remain in the CLI and the loopback UI.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.
