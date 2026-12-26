@@ -199,11 +199,11 @@ def _card(asset: dict, metrics: dict, rectified: dict | None, parts: list[dict],
     )
 
 
-def verify_links(folder: Path, html_path: Path) -> dict:
-    """Check every src/href in the page: relative, inside the workspace and present."""
+def verify_links(folder: Path, html_path: Path, root: Path | None = None) -> dict:
+    """Check every src/href: relative, inside ``root`` (default: the workspace) and present."""
     parser = LinkParser()
     parser.feed(html_path.read_text(encoding="utf-8"))
-    root = folder.resolve()
+    allowed = (root or folder).resolve()
     broken = list(parser.external)
     checked = 0
     for link in parser.links:
@@ -211,7 +211,7 @@ def verify_links(folder: Path, html_path: Path) -> dict:
             continue
         checked += 1
         target = (html_path.parent / link).resolve()
-        if (root not in target.parents and target != root) or not target.is_file():
+        if (allowed not in target.parents and target != allowed) or not target.is_file():
             broken.append(link)
     return {"checked": checked, "broken": sorted(set(broken)),
             "external": parser.external}

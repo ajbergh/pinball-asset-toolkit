@@ -29,9 +29,10 @@ from pinball_assets.mcp import serve_stdio
 from pinball_assets.overlays import build_overlays
 from pinball_assets.parts import export_parts, write_parts
 from pinball_assets.paths import bundle_root, is_frozen, resource_dir, working_root
+from pinball_assets.portfolio import build_portfolio
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 from pinball_assets.quality import analyze, write_quality
-from pinball_assets.ui import create_server
+from pinball_assets.ui import create_server, default_output_root
 from pinball_assets.vpmu import load_snapshot
 
 
@@ -55,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
                             "analyze", "rectify", "parts", "composite", "manifest", "browser",
-                            "overlays", "ui", "mcp", "info"]
+                            "overlays", "portfolio", "ui", "mcp", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -70,11 +71,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--include", action="append", default=[])
     parser.add_argument("--exclude", action="append", default=[])
     parser.add_argument("--port", type=int, default=8000, help="Loopback port for the ui command")
+    parser.add_argument("--output-root", type=Path,
+                        help="Workspace root for the portfolio command (default: output/)")
     args = parser.parse_args(argv)
     if args.command == "ui":
         return _run_ui(args.port)
     if args.command == "mcp":
         return serve_stdio()
+    if args.command == "portfolio":
+        root = args.output_root or default_output_root()
+        result = build_portfolio(root)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Created {root / result['page']}")
+        return 0
     if args.command == "info":
         snapshot = load_snapshot()
         curated = stern_spike3_summary()
