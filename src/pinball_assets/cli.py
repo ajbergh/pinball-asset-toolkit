@@ -21,13 +21,15 @@ from pinball_assets.discovery import write_discovery
 from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
+from pinball_assets.quality import analyze, write_quality
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pinball-assets")
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
-                            "status", "discover", "download", "curate", "acquisition-report"]
+                            "status", "discover", "download", "curate", "acquisition-report",
+                            "analyze"]
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -59,6 +61,12 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("Catalog machine mismatch")
         result = curate(catalog, args.include, args.exclude)
         print(f"Updated {write_discovery(folder, result, replace=True)}")
+        return 0
+    if args.command == "analyze":
+        result = analyze(folder)
+        quality_path = write_quality(folder, result)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {quality_path}")
         return 0
     client = None
     if args.live or args.command == "download":
@@ -101,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Added {ingest(folder, args.input)} new images")
     if args.command in ("process", "run"):
         print(f"Processed {process(folder, config.get('processing', {}).get('crop'))} images")
+    if args.command == "run":
+        write_quality(folder, analyze(folder))
     if args.command in ("report", "run", "status"):
         print(json.dumps(report(folder), indent=2))
     if args.command in ("package", "run"):

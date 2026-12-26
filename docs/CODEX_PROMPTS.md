@@ -20,6 +20,8 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 > Implement Phase 3 with a reviewed set of benign fixture images, pHash/dHash, exposure and sharpness scoring, false-positive safeguards and deterministic highest-quality selection; retain unique viewpoints. Benchmark and document limitations. Open PR after tests.
 
+**Phase 3 implementation note:** `quality.py` adds a 64-bit difference hash, Laplacian-variance sharpness (512 px grey normalisation), near-black/near-white clipping fractions, threshold clustering and deterministic representative selection; `analyze` (and `run`) writes `metadata/quality.json`. The labelled benchmark is generated in `tests/test_quality.py` rather than committed as images, so no third-party pixels enter Git. Perceptual hash beyond dHash, occlusion heuristics and a labelled real-photo benchmark remain open.
+
 ## PR 4 — Playfield crop / homography
 
 > Implement Phase 4 using user-confirmable polygon corners and calibration points first, plus confidence-gated automatic contours. Export both original and perspective-normalized outputs with transforms and accuracy metrics; add synthetic tests. Open PR after tests.

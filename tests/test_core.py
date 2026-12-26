@@ -44,6 +44,21 @@ def test_ingest_process_report_package(tmp_path):
         assert f"machine/{assets[0]['processed']}" in zf.namelist()
 
 
+def test_palette_transparency_is_preserved(tmp_path):
+    source = tmp_path / "samples"
+    source.mkdir()
+    logo = Image.new("P", (24, 24))
+    logo.putpalette([255, 0, 0, 0, 0, 255] + [0] * (768 - 6))
+    logo.save(source / "logo.png", transparency=0)
+    folder = tmp_path / "output" / "machine"
+    assert ingest(folder, source) == 1
+    assert process(folder) == 1
+    assets = json.loads((folder / "metadata" / "assets.json").read_text(encoding="utf-8"))
+    with Image.open(folder / assets[0]["processed"]) as processed:
+        assert processed.mode == "RGBA"
+        assert processed.size == (24, 24)
+
+
 def test_cli_init(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     config = tmp_path / "config.yaml"
