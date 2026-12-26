@@ -37,6 +37,8 @@ def acquisition_summary(folder: Path, hosts=()) -> dict:
                 and not c.get("excluded") and c.get("permission") != "denied"]
     statuses = Counter(latest.get(c["url"], {}).get("status", "pending") for c in eligible)
     unapproved = [c for c in eligible if not host_approved(c["url"], hosts)]
+    eligible_urls = {candidate["url"] for candidate in eligible}
+    failures = [record for record in latest.values() if record["status"] == "failed"]
     return {
         "candidates": len(candidates),
         "eligible_images": len(eligible),
@@ -45,5 +47,7 @@ def acquisition_summary(folder: Path, hosts=()) -> dict:
         "unapproved_images": len(unapproved),
         "unapproved_hosts": sorted({urlsplit(c["url"]).hostname for c in unapproved}),
         "unique_downloads": len({r["sha256"] for r in history if r.get("sha256")}),
-        "failures": [r for r in latest.values() if r["status"] == "failed"],
+        "failures": [record for record in failures if record["url"] in eligible_urls],
+        "inactive_failures": sum(1 for record in failures
+                                 if record["url"] not in eligible_urls),
     }

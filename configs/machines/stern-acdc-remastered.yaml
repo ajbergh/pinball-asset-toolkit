@@ -15,8 +15,10 @@ source_policy:
   allow_network_downloads: false
   approved_hosts:
     - www.sternpinball.com
-    - pinside.com
+    - pinside.com              # TLS chain rejected here + HTTP 403 to non-browser clients
     - tiltamusements.com
+    - i0.wp.com                # Jetpack CDN mirror of tiltamusements uploads; same TLS rejection
+    - img.plasmic.app          # Stern storefront image CDN
   preserve_originals: true
   redistribution_permission: unknown
 discovery:
@@ -41,6 +43,15 @@ discovery:
     - url: https://pinside.com/pinball/machine/ac-dc-remastered-le/gallery
       edition: Limited Edition
       priority: 30
+    # Origin URLs for the two images the tiltamusements page exposes only through the
+    # Jetpack CDN; both respond 200 image/png. Edition is left unverified: a filename
+    # such as "ACDCLE..." is not evidence of edition.
+    - url: https://tiltamusements.com/wp-content/uploads/2026/10/ACDCLERightView.png
+      kind: image
+      priority: 25
+    - url: https://tiltamusements.com/wp-content/uploads/2026/10/ACDC-Premium-Right.png
+      kind: image
+      priority: 25
 components:
   # Phase 5 manual component regions. Only operator annotations are exported; no artwork
   # is invented. Category keys come from the taxonomy in src/pinball_assets/parts.py.

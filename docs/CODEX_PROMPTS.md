@@ -16,6 +16,8 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 2 follow-up (approved-host filtering and acceptance):** skip candidates on hosts outside `source_policy.approved_hosts` before any request, report them via `unapproved_images` / `unapproved_hosts`, and record a real bounded acceptance run in `docs/ACCEPTANCE_RUNS.md` using a network-enabled config kept outside version control.
 
+**Phase 2 follow-up (approved CDN hosts, Run 2):** approved `i0.wp.com` and `img.plasmic.app` for AC/DC Remastered, added origin image seeds for the two files only exposed through the CDN, excluded the unreachable CDN candidates through curation, and separated eligible `failures` from `inactive_failures` in `acquisition-report`. Run 2 acquired 57 originals. The CDN/pinside TLS rejection is an environment trust-store issue (expired `ISRG Root X2` intermediate on Windows) and was documented, not bypassed.
+
 ## PR 3 — Perceptual dedup / quality
 
 > Implement Phase 3 with a reviewed set of benign fixture images, pHash/dHash, exposure and sharpness scoring, false-positive safeguards and deterministic highest-quality selection; retain unique viewpoints. Benchmark and document limitations. Open PR after tests.
