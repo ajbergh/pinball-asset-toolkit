@@ -11,10 +11,11 @@ import json
 from pathlib import Path
 
 from pinball_assets.geometry import multiply, project
+from pinball_assets.paths import resource_dir
 
 ASSET_MANIFEST_VERSION = 1
 PLAYFIELD_MAP_VERSION = 1
-SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schemas"
+SCHEMA_DIR = resource_dir("schemas")
 SCHEMA_FILES = {
     "asset-manifest": "asset-manifest.v1.schema.json",
     "playfield-map": "playfield-map.v1.schema.json",

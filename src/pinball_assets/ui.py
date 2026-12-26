@@ -24,6 +24,7 @@ from pinball_assets.core import process
 from pinball_assets.discovery import normalize_url, write_discovery
 from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
+from pinball_assets.paths import working_root
 from pinball_assets.quality import analyze, write_quality
 from pinball_assets.vpmu import REPO_URL, load_snapshot
 
@@ -35,16 +36,12 @@ GRID_STEP = 100
 GRID_MAX_WIDTH = 1200
 
 
-def _repo_root() -> Path:
-    return Path(__file__).resolve().parents[2]
-
-
 def default_state_dir() -> Path:
-    return _repo_root() / "cache" / "ui"
+    return working_root() / "cache" / "ui"
 
 
 def default_output_root() -> Path:
-    return _repo_root() / "output"
+    return working_root() / "output"
 
 
 def state_path(state_dir: Path, machine_id: str) -> Path:
