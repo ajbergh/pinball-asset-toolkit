@@ -224,3 +224,11 @@ def write_rectification(folder: Path, result: dict) -> Path:
     temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     temporary.replace(target)
     return target
+
+
+def multiply(left, right):
+    """Compose two 3x3 homographies (apply ``right`` first, then ``left``)."""
+    return tuple(
+        tuple(sum(left[row][k] * right[k][col] for k in range(3)) for col in range(3))
+        for row in range(3)
+    )

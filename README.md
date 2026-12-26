@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), and manual-placement coverage compositing with provenance maps (Phase 6). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, and VPX geometry generation are roadmap work, not implemented.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), and schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, an offline browser, the MCP service and VPX geometry remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -97,6 +97,17 @@ compositing:
 `pinball-assets composite --config <config>` writes three images into `composite/`: `composite.png` (RGBA, uncovered pixels transparent), `provenance.png` (a layer index per covered pixel, 0 where uncovered) and `missing.png` (255 where nothing covers the canvas), plus `metadata/composite.json` with per-layer placement, placed/overlapping pixel counts and `covered_pixels`, `missing_pixels`, `coverage_fraction`, `overlap_pixels` and `missing_bbox`.
 
 Rules: layers are applied in declaration order and the earlier layer wins where they overlap; overlaps are counted rather than blended, so a conflict is visible in the manifest. Uncovered pixels keep alpha 0 and are never filled - every composite pixel is traceable to an actual ingested or rectified asset via the provenance map. Layers placed partly outside the canvas are marked `clipped`. The canvas size is an operator choice, not a validated playfield dimension, and accuracy of placement is not measured on real photographs.
+
+## Versioned interchange manifests (Phase 8)
+
+`pinball-assets manifest --config <config>` aggregates the workspace metadata into two versioned files validated against the JSON Schemas shipped in [`schemas/`](schemas/):
+
+- `metadata/asset-manifest.v1.json` - one entry per asset with SHA-256, relative original path, dimensions, edition/license state, processed and rectified outputs, quality metrics, exported parts and provenance (URL records plus a local source count - absolute local paths are deliberately excluded).
+- `metadata/playfield-map.v1.json` - a coordinate transform registry (`source_to_rectified`, `rectified_to_normalized`, composed `source_to_normalized`, landmarks, reprojection residual) and normalized placements for exported part regions, mapped through the transform that matches each region's declared `source`.
+
+Normalized space is `[0, 1]` with a top-left origin and is defined as fractions of the operator-supplied target size. `dimensions_verified` is therefore always `false` with an explicit note: no physical playfield dimension is measured or assumed. Placements whose asset has no rectification transform are kept with `normalized_polygon: null` and an `unmapped_reason`.
+
+Schema validation is performed by a small dependency-free validator in `manifests.py` covering the subset of JSON Schema used by these two documents (type, required, properties, additionalProperties, items, enum, const, bounds, lengths). Outstanding: a VPX-MCP consumer fixture, physical playfield dimension verification, and overlay previews.
 
 ## Responsible acquisition
 
