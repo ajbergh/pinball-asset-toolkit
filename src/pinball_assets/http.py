@@ -5,9 +5,17 @@ from __future__ import annotations
 import ipaddress
 import socket
 import time
+from http.client import HTTPConnection, HTTPSConnection
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import (
+    HTTPHandler,
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 from urllib.robotparser import RobotFileParser
 
 from pinball_assets.discovery import normalize_url
@@ -20,17 +28,69 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+class PinnedHTTPConnection(HTTPConnection):
+    """Connect to the address validated for the host instead of re-resolving."""
+
+    def __init__(self, host, *, client, **kwargs):
+        super().__init__(host, **kwargs)
+        self._create_connection = client._connector(self.host)
+
+
+class PinnedHTTPSConnection(HTTPSConnection):
+    """HTTPS variant; SNI and certificate checks still use the logical host."""
+
+    def __init__(self, host, *, client, **kwargs):
+        super().__init__(host, **kwargs)
+        self._create_connection = client._connector(self.host)
+
+
+class PinnedHTTPHandler(HTTPHandler):
+    def __init__(self, client):
+        super().__init__()
+        self.client = client
+
+    def http_open(self, req):
+        return self.do_open(PinnedHTTPConnection, req, client=self.client)
+
+
+class PinnedHTTPSHandler(HTTPSHandler):
+    def __init__(self, client):
+        super().__init__()
+        self.client = client
+
+    def https_open(self, req):
+        return self.do_open(PinnedHTTPSConnection, req, client=self.client,
+                            context=self._context)
+
+
 class PublicClient:
-    def __init__(self, hosts, delay=1.0, timeout=15, max_bytes=25_000_000, retries=2):
+    def __init__(self, hosts, delay=1.0, timeout=15, max_bytes=25_000_000, retries=2,
+                 resolver=None):
         self.hosts = {host.lower() for host in hosts}
         self.delay = max(1.0, delay)
         self.timeout = timeout
         self.max_bytes = max_bytes
         self.retries = max(0, min(5, retries))
+        self.resolver = resolver or socket.getaddrinfo
         self.final_url = None
         self.last = {}
         self.robots = {}
-        self.opener = build_opener(ProxyHandler({}), NoRedirect())
+        self.pinned = {}
+        self.opener = build_opener(
+            ProxyHandler({}), NoRedirect(),
+            PinnedHTTPHandler(self), PinnedHTTPSHandler(self),
+        )
+
+    def _connector(self, host):
+        """Return a socket factory bound to the address validated for ``host``."""
+
+        def create(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+            ip = self.pinned.get((host or "").lower())
+            if not ip:
+                raise OSError("Host address was not validated before connecting")
+            return socket.create_connection((ip, address[1]), timeout, source_address)
+
+        return create
 
     def validate(self, url):
         url = normalize_url(url)
@@ -38,11 +98,13 @@ class PublicClient:
         host = parsed.hostname
         if parsed.scheme != "https" or host not in self.hosts or parsed.port not in (None, 443):
             raise ValueError("URL must use HTTPS and an approved host")
-        addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        addresses = self.resolver(host, 443, type=socket.SOCK_STREAM)
         if not addresses or any(
             not ipaddress.ip_address(item[4][0]).is_global for item in addresses
         ):
             raise ValueError("Non-public destination")
+        # Pin the resolved address so a second lookup cannot change the destination.
+        self.pinned[host] = addresses[0][4][0]
         return url
 
     def _request_once(self, url, limit):
@@ -79,11 +141,12 @@ class PublicClient:
 
     def allowed(self, url):
         url = self.validate(url)
-        host = urlsplit(url).hostname
+        parts = urlsplit(url)
+        host = parts.hostname
         if host not in self.robots:
             parser = RobotFileParser()
             try:
-                body, _ = self._request(f"https://{host}/robots.txt", 512_000)
+                body, _ = self._request(f"{parts.scheme}://{parts.netloc}/robots.txt", 512_000)
                 parser.parse(body.decode("utf-8", errors="replace").splitlines())
             except HTTPError as exc:
                 if exc.code != 404:

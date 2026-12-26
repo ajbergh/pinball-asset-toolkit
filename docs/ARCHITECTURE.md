@@ -21,3 +21,5 @@ The first implementation deliberately does not pretend to detect boundaries, ide
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.
+
+Outbound acquisition is opt-in per machine configuration. The HTTP client in `src/pinball_assets/http.py` allows only approved HTTPS hosts, rejects any hostname that resolves to a non-global address, and pins the validated address for the outbound socket so a second DNS answer cannot retarget the connection. Redirects, robots rules and size/retry limits are enforced hop by hop, and tests use a loopback fixture server rather than live sites.
