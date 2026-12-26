@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper. Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, the MCP service, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces. Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -121,14 +121,17 @@ Every `src`/`href` is verified during the build: links must stay inside the work
 
 `pinball-assets ui --port 8000` starts a loopback-only (`127.0.0.1`) web UI and prints its URL. It is a small front end over the same pipeline:
 
-- **Machine dropdown** - every machine in the bundled VPMU snapshot (50 machines, 103 ROM sets across Stern SPIKE 2, Chicago Gaming, Pedretti Gaming, Spooky Pinball, American Pinball and Dutch Pinball), grouped by manufacturer, plus the six released Stern SPIKE 3 machines tracked in `data/stern-spike3-machines.json` (see below). The snapshot is factual metadata parsed from the VPMU README (`data/vpmu-machines.json`, with source URL, SHA-256 and date) and refreshed with `python tools/update_vpmu_machines.py`. No ROMs or VPMU code are included.
-- **Editable search URLs and approved hosts** - per-machine working state is stored in `cache/ui/<machine-id>.yaml` (Git-ignored) and the workspace is `output/<machine-id>`. Page URLs are scanned for image links; URLs ending in an image suffix become image candidates directly. Invalid URLs, host names and years are rejected with a message in the status panel.
+- **Machine picker** - every machine in the bundled VPMU snapshot (50 machines, 103 ROM sets across Stern SPIKE 2, Chicago Gaming, Pedretti Gaming, Spooky Pinball, American Pinball and Dutch Pinball), grouped by manufacturer, plus the six released Stern SPIKE 3 machines tracked in `data/stern-spike3-machines.json` (see below). A live filter narrows the dropdown by title, manufacturer, platform or id and reports "N of 56 machines shown"; options show set and collected-image counts, and the header summarises which workspaces already hold images. The snapshot is factual metadata parsed from the VPMU README (`data/vpmu-machines.json`, with source URL, SHA-256 and date) and refreshed with `python tools/update_vpmu_machines.py`. No ROMs or VPMU code are included.
+- **Machine details** - selecting a machine shows platform badges (SPIKE 2 / SPIKE 3 / unconfirmed), release date and source, the quoted platform evidence (or the unconfirmed note) and, for curated titles, **Add suggested source** buttons that append the suggested URL and its host to the form without saving.
+- **Workspace aliases** - a machine record may list `workspace_aliases`; if an alias folder already holds `metadata/assets.json` the UI uses it, so AC/DC Remastered (`ac-dc-remastered`) opens the existing 57-image `output/stern-acdc-remastered` workspace from the CLI config instead of an empty folder.
+- **Editable search URLs and approved hosts** - per-machine working state is stored in `cache/ui/<machine-id>.yaml` (Git-ignored) and the workspace is `output/<machine-id>` (or the aliased folder). Page URLs are scanned for image links; URLs ending in an image suffix become image candidates directly. Invalid URLs, host names and years are rejected with a message in the status panel and a toast.
 - **Network opt-in** - live requests stay disabled until the checkbox is ticked and saved; when enabled they still go through `PublicClient` (approved hosts only, robots.txt, crawl delay, retries, resume).
-- **Buttons** - Save, Discover images, Download (with limit), Process & analyze. The status panel lists summaries, per-URL records and every error in red.
-- **Collected images gallery** - thumbnails of the workspace's processed/rectified images with dimensions, source host, sharpness and badges (rectified, representative, licence unknown).
-- **Rectify helper** - pick an asset to see a labelled coordinate grid, enter four corners as `x,y` lines plus a target size, and the result (or the refusal reason) is shown immediately.
+- **Buttons** - Save, Discover images, Download (with limit), Process & analyze. The status panel lists summaries, per-URL records and every error in red; transient toasts confirm saves, finished jobs, rectifications and errors.
+- **Collected images gallery** - clickable, keyboard-focusable cards of the workspace's processed/rectified images with dimensions, source host, sharpness and badges (rectified, representative, licence unknown). Clicking or pressing Enter selects the card for rectification and highlights it; an empty state explains how to collect images.
+- **Rectify helper** - pick an asset to see the labelled coordinate grid on a canvas: click the grid to place up to four numbered corners (drawn as a polygon), or type `x,y` lines; **Clear corners** resets them. The result or the refusal reason appears in the status panel and as a toast.
+- **Layout and theme** - responsive single-column layout (max 1200px, mobile-friendly), dark theme by default with a light theme via `prefers-color-scheme`, visible focus outlines and `aria-live` status/toast regions.
 
-The server exposes only `/`, `/api/machines`, `/api/machine`, `/api/run`, `/api/rectify`, `/api/image` and `/api/grid`; image paths are confined to the selected workspace and paths that escape it are rejected. `/api/machines` also returns the curated SPIKE 3 provenance (`stern_spike3`: source, date, note and confirmed/unconfirmed counts).
+The server exposes only `/`, `/api/machines`, `/api/machine`, `/api/run`, `/api/rectify`, `/api/image` and `/api/grid`; image paths are confined to the selected workspace and paths that escape it are rejected. `/api/machines` returns per-machine `images` and `rectified` counts plus the curated SPIKE 3 provenance (`stern_spike3`: source, date, note and confirmed/unconfirmed counts); `/api/machine` adds `suggested_sources` and the resolved workspace folder name.
 
 ### Stern SPIKE 3 releases
 
@@ -144,6 +147,28 @@ VPMU emulates Stern's SPIKE 2 platform, so its README lists nothing newer. Stern
 | TRANSFORMERS: More Than Meets the Eye | 2026-05-06 | released after SPIKE 3 launched; no published SPIKE 3 statement found (grouped as unconfirmed) |
 
 Each confirmed entry stores the quoted evidence URL and sentence fragment in the JSON file; `machines.py` rejects a confirmed entry without HTTP(S) evidence that names SPIKE 3, an unconfirmed entry without an explanatory note, and entries not ordered newest-first. Selecting a machine in the UI logs its platform evidence (or the unconfirmed note) in the status panel. These titles have no VPMU set codes, so they show no set count; their workspaces are `output/<machine-id>`. The list is curated (not scraped) and dated (`fetched_at` in the file) because Stern's press releases are the source of record. `pinball-assets info` reports the SPIKE 3 confirmed/unconfirmed counts next to the VPMU snapshot counts.
+
+## MCP service (read-only)
+
+`pinball-assets mcp` runs a read-only Model Context Protocol server on stdio (newline-delimited JSON-RPC 2.0, MCP protocol version `2025-06-18`, older versions negotiated). Point any MCP client at the command; no network or config file is needed. Eight tools are exposed:
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `list_machines` | `include_workspace?` | the 56-machine list (VPMU + Stern SPIKE 3) with platform status, release date and optional per-workspace image counts |
+| `machine_status` | `machine` | workspace path, image/rectified counts, which pipeline stages have written metadata and the saved UI config |
+| `list_assets` | `machine`, `limit?` | collected assets with dimensions, host, edition, licence, quality summary and rectified state |
+| `inspect_asset` | `machine`, `asset` | provenance, quality metrics, rectification landmarks/matrix/residual, part regions and file presence |
+| `acquisition_report` | `machine` | candidate counts, download statuses, unapproved hosts, failures (uses the saved approved-host list) |
+| `list_candidates` | `machine`, `kind?`, `host?`, `limit?` | discovery catalog candidates with their latest acquisition status (read-only research/search) |
+| `get_manifest` | `machine`, `kind` | schema-validated `asset-manifest` or `playfield-map` document |
+| `list_workspaces` | - | every workspace under the output root that holds assets, with image counts and known/unknown machine ids |
+
+Every tool is addressed by machine id and resolved under the output root; no tool accepts a filesystem path, so traversal is impossible by construction (unknown or path-like ids return a tool error). Protocol problems return JSON-RPC errors (`-32700` parse, `-32600` invalid request, `-32601` unknown method, `-32602` unknown tool/bad params); tool failures return `isError: true` content with the reason. Notifications (no `id`) are accepted without a response. The service is read-only: writes stay in the CLI and the loopback UI.
+
+```powershell
+'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' |
+  pinball-assets mcp
+```
 
 ## Scripts
 

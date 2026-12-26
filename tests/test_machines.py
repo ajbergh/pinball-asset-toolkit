@@ -59,6 +59,10 @@ def test_stern_spike3_covers_the_2025_2026_spike3_releases():
     ({"evidence": [{"url": "https://example.org", "quote": "new platform"}]}, "SPIKE 3"),
     ({"platform_status": "maybe"}, "platform_status"),
     ({"release_date": "recently"}, "Invalid isoformat"),
+    ({"workspace_aliases": ["../escape"]}, "workspace_aliases"),
+    ({"workspace_aliases": ["ac-dc-remastered"]}, "workspace_aliases"),
+    ({"suggested_sources": ["ftp://example.org"]}, "suggested_sources"),
+    ({"id": "Bad Id"}, "machine id"),
 ])
 def test_stern_spike3_rejects_incomplete_entries(tmp_path, patch, message):
     curated = load_stern_spike3()
@@ -103,6 +107,25 @@ def test_all_machines_merges_vpmu_snapshot_and_stern_spike3():
     assert spike3["fallout"]["entries"] == []
     assert spike3["fallout"]["evidence"] == []
     assert spike3["fallout"]["note"]
+
+
+def test_stern_spike3_workspace_alias_and_suggested_sources():
+    curated = load_stern_spike3()
+    by_id = {machine["id"]: machine for machine in curated["machines"]}
+    acdc = by_id["ac-dc-remastered"]
+    assert acdc["workspace_aliases"] == ["stern-acdc-remastered"]
+    assert acdc["suggested_sources"] == [
+        "https://www.sternpinball.com/game/ac-dc-remastered/",
+        "https://tiltamusements.com/ac-dc-remastered/",
+    ]
+    machines = {machine["id"]: machine for machine in all_machines()}
+    assert machines["ac-dc-remastered"]["workspace_aliases"] == ["stern-acdc-remastered"]
+    assert machines["pokemon"]["suggested_sources"] == [
+        "https://www.sternpinball.com/game/pokemon/"]
+    assert machines["fallout"]["suggested_sources"] == [
+        "https://www.sternpinball.com/game/fallout/"]
+    assert machines["godzilla"]["workspace_aliases"] == []
+    assert machines["godzilla"]["suggested_sources"] == []
 
 
 def test_all_machines_rejects_duplicate_ids_across_sources():
