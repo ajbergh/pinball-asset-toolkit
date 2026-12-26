@@ -23,6 +23,7 @@ from pinball_assets.discovery import write_discovery
 from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
+from pinball_assets.machines import stern_spike3_summary
 from pinball_assets.manifests import write_manifests
 from pinball_assets.parts import export_parts, write_parts
 from pinball_assets.paths import bundle_root, is_frozen, resource_dir, working_root
@@ -72,11 +73,17 @@ def main(argv: list[str] | None = None) -> int:
         return _run_ui(args.port)
     if args.command == "info":
         snapshot = load_snapshot()
+        curated = stern_spike3_summary()
         print(json.dumps({
             "frozen": is_frozen(),
             "bundle_root": str(bundle_root()),
             "working_root": str(working_root()),
             "vpmu_snapshot": snapshot["counts"],
+            "stern_spike3_machines": {
+                "confirmed": curated["confirmed"],
+                "unconfirmed": curated["unconfirmed"],
+                "fetched_at": curated["fetched_at"],
+            },
             "schemas": sorted(path.name for path in resource_dir("schemas").glob("*.json")),
         }, indent=2))
         return 0

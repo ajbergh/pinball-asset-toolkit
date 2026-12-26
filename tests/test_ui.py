@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 import pytest
 from PIL import Image
 
+from pinball_assets.machines import all_machines, load_stern_spike3
 from pinball_assets.ui import (
     config_view,
     create_server,
@@ -255,8 +256,18 @@ def test_ui_server_serves_page_and_machine_list(ui_server):
     assert "<title>Pinball Asset Toolkit</title>" in html
     status, data = url_json(ui_server + "/api/machines")
     assert status == 200
-    assert len(data["machines"]) == len(snapshot_machines())
-    assert "godzilla" in {machine["id"] for machine in data["machines"]}
+    assert len(data["machines"]) == len(all_machines())
+    assert len(data["machines"]) == len(snapshot_machines()) + len(
+        load_stern_spike3()["machines"])
+    by_id = {machine["id"]: machine for machine in data["machines"]}
+    assert "godzilla" in by_id
+    assert by_id["godzilla"]["platform"] == "SPIKE 2"
+    assert by_id["ac-dc-remastered"]["platform"] == "SPIKE 3"
+    assert by_id["ac-dc-remastered"]["platform_status"] == "confirmed"
+    assert by_id["ac-dc-remastered"]["entries"] == 0
+    assert by_id["fallout"]["platform_status"] == "unconfirmed"
+    assert data["stern_spike3"]["confirmed"] == 4
+    assert data["stern_spike3"]["unconfirmed"] == 2
     assert data["snapshot"]["counts"]["sets"] > 50
     status, payload = url_json(ui_server + "/api/machine?machine=godzilla")
     assert status == 200
@@ -266,6 +277,35 @@ def test_ui_server_serves_page_and_machine_list(ui_server):
     status, payload = url_json(ui_server + "/api/machine?machine=nope")
     assert status == 400
     assert "Unknown machine" in payload["error"]
+
+
+def test_ui_server_serves_stern_spike3_machines(ui_server):
+    status, payload = url_json(ui_server + "/api/machine?machine=ac-dc-remastered")
+    assert status == 200
+    machine = payload["machine"]
+    assert machine["title"] == "AC/DC Remastered"
+    assert machine["manufacturer"] == "Stern"
+    assert machine["platform"] == "SPIKE 3"
+    assert machine["platform_status"] == "confirmed"
+    assert machine["release_date"] == "2026-10-14"
+    assert machine["entries"] == []
+    assert machine["evidence"]
+    assert "SPIKE 3" in machine["evidence"][0]["quote"]
+    assert payload["workspace"] == "output/ac-dc-remastered"
+
+    status, payload = url_json(ui_server + "/api/machine?machine=fallout")
+    assert status == 200
+    assert payload["machine"]["platform_status"] == "unconfirmed"
+    assert payload["machine"]["evidence"] == []
+    assert payload["machine"]["note"]
+
+    status, saved = url_json(ui_server + "/api/machine", {
+        "machine": "pokemon", "search_urls": "https://example.org/pokemon\n",
+        "approved_hosts": "example.org\n", "allow_network": True})
+    assert status == 200
+    assert saved["config"]["search_urls"] == ["https://example.org/pokemon"]
+    assert saved["machine"]["title"] == "Pokémon"
+    assert saved["workspace"] == "output/pokemon"
 
 
 def test_ui_server_save_run_errors_and_images(ui_server):

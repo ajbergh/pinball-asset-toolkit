@@ -24,6 +24,7 @@ from pinball_assets.core import process
 from pinball_assets.discovery import normalize_url, write_discovery
 from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
+from pinball_assets.machines import all_machines, load_stern_spike3, stern_spike3_summary
 from pinball_assets.paths import working_root
 from pinball_assets.quality import analyze, write_quality
 from pinball_assets.vpmu import REPO_URL, load_snapshot
@@ -327,6 +328,7 @@ def rectify_asset(folder: Path, payload: dict) -> dict:
 class UiContext:
     machines: dict[str, dict]
     snapshot: dict
+    stern_spike3: dict
     state_dir: Path
     output_root: Path
     client_factory: object | None = None
@@ -457,10 +459,15 @@ class UiHandler(BaseHTTPRequestHandler):
         machines = [
             {"id": machine["id"], "title": machine["title"],
              "manufacturer": machine["manufacturer"],
-             "platform": machine.get("platform", ""), "sets": len(machine["entries"])}
+             "platform": machine.get("platform", ""),
+             "platform_status": machine.get("platform_status", "confirmed"),
+             "release_date": machine.get("release_date"),
+             "source": machine.get("source", "VPMU"),
+             "entries": len(machine.get("entries", []))}
             for machine in self.context.machines.values()
         ]
-        return {"machines": machines, "snapshot": self.context.snapshot, "source": REPO_URL}
+        return {"machines": machines, "snapshot": self.context.snapshot,
+                "stern_spike3": self.context.stern_spike3, "source": REPO_URL}
 
     def _machine_payload(self, machine: dict, config: dict) -> dict:
         folder = workspace_dir(self.context.output_root, machine["id"])
@@ -469,7 +476,13 @@ class UiHandler(BaseHTTPRequestHandler):
                 "id": machine["id"], "title": machine["title"],
                 "manufacturer": machine["manufacturer"],
                 "platform": machine.get("platform", ""),
-                "entries": machine["entries"],
+                "platform_status": machine.get("platform_status", "confirmed"),
+                "release_date": machine.get("release_date"),
+                "game_url": machine.get("game_url"),
+                "source": machine.get("source", "VPMU"),
+                "entries": machine.get("entries", []),
+                "evidence": machine.get("evidence", []),
+                "note": machine.get("note"),
             },
             "config": config_view(config),
             "workspace": f"output/{machine['id']}",
@@ -479,15 +492,19 @@ class UiHandler(BaseHTTPRequestHandler):
 
 def create_server(*, state_dir: Path | None = None, output_root: Path | None = None,
                   client_factory=None, host: str = "127.0.0.1", port: int = 8000,
-                  snapshot_path: Path | None = None) -> ThreadingHTTPServer:
+                  snapshot_path: Path | None = None,
+                  stern_spike3_path: Path | None = None) -> ThreadingHTTPServer:
     """Build the loopback UI server; pass a client_factory to stub live HTTP in tests."""
     if host not in LOOPBACK:
         raise ValueError("The UI server binds to loopback addresses only")
     snapshot = load_snapshot(snapshot_path)
+    curated = load_stern_spike3(stern_spike3_path)
     context = UiContext(
-        machines={machine["id"]: machine for machine in snapshot["machines"]},
+        machines={machine["id"]: machine
+                  for machine in all_machines(snapshot, curated)},
         snapshot={key: snapshot[key] for key in
                   ("source", "source_url", "source_sha256", "fetched_at", "counts")},
+        stern_spike3=stern_spike3_summary(curated),
         state_dir=state_dir or default_state_dir(),
         output_root=output_root or default_output_root(),
         client_factory=client_factory,
@@ -636,10 +653,22 @@ async function selectMachine(id) {
     $('hosts').value = data.config.approved_hosts.join('\n');
     $('allow').checked = Boolean(data.config.allow_network);
     $('machine-info').textContent = data.machine.title + ' · ' + data.machine.manufacturer
-      + (data.machine.platform ? ' · ' + data.machine.platform : '')
-      + ' · ' + data.machine.entries.length + ' VPMU set(s) · workspace ' + data.workspace;
+      + (data.machine.platform ? ' · ' + data.machine.platform
+        + (data.machine.platform_status === 'unconfirmed' ? ' (unconfirmed)' : '') : '')
+      + (data.machine.entries.length
+        ? ' · ' + data.machine.entries.length + ' VPMU set(s)' : '')
+      + (data.machine.release_date ? ' · released ' + data.machine.release_date : '')
+      + ' · workspace ' + data.workspace;
     renderOutputs(data.outputs);
-    setLog(['Loaded ' + data.machine.title + '. Workspace ' + data.workspace + '.']);
+    const lines = ['Loaded ' + data.machine.title + '. Workspace ' + data.workspace + '.'];
+    if (data.machine.platform_status === 'unconfirmed') {
+      lines.push('Platform note: ' + (data.machine.note
+        || data.machine.platform + ' is not confirmed by a published source for this title.'));
+    }
+    (data.machine.evidence || []).forEach((item) => {
+      lines.push('Platform source: "' + item.quote + '" (' + item.url + ')');
+    });
+    setLog(lines);
   } catch (err) {
     setLog(['Error: ' + err.message], true);
   }
@@ -737,7 +766,8 @@ async function init() {
   select.textContent = '';
   const groups = new Map();
   data.machines.forEach((machine) => {
-    const label = machine.manufacturer + (machine.platform ? ' (' + machine.platform + ')' : '');
+    const label = machine.manufacturer + (machine.platform ? ' (' + machine.platform
+      + (machine.platform_status === 'unconfirmed' ? ', unconfirmed' : '') + ')' : '');
     if (!groups.has(label)) {
       const group = document.createElement('optgroup');
       group.label = label;
@@ -746,15 +776,19 @@ async function init() {
     }
     const option = document.createElement('option');
     option.value = machine.id;
-    option.textContent = machine.title + ' · ' + machine.sets
-      + (machine.sets === 1 ? ' set' : ' sets');
+    option.textContent = machine.title + (machine.entries
+      ? ' · ' + machine.entries + (machine.entries === 1 ? ' set' : ' sets') : '');
     groups.get(label).appendChild(option);
   });
   const snapshot = data.snapshot || {};
-  const sets = snapshot.counts ? snapshot.counts.sets : '?';
-  $('snapshot').textContent = 'VPMU machine list: ' + data.machines.length + ' machines, '
-    + sets + ' sets · snapshot ' + (snapshot.fetched_at || 'unknown')
-    + ' · source ' + (snapshot.source || data.source);
+  const counts = snapshot.counts || {};
+  const curated = data.stern_spike3 || {};
+  const curatedCount = data.machines.length - (counts.machines || data.machines.length);
+  $('snapshot').textContent = 'Machine list: ' + data.machines.length + ' machines ('
+    + (counts.machines || '?') + ' VPMU, ' + curatedCount + ' Stern SPIKE 3) · '
+    + (counts.sets || '?') + ' VPMU sets · VPMU snapshot ' + (snapshot.fetched_at || 'unknown')
+    + ' · SPIKE 3 list ' + (curated.fetched_at || 'unknown')
+    + ' · ' + (curated.confirmed || 0) + ' confirmed, ' + (curated.unconfirmed || 0) + ' unconfirmed';
   await selectMachine(select.value);
 }
 
@@ -807,7 +841,7 @@ def page_html() -> str:
         "<header><h1>Pinball Asset Toolkit</h1>",
         '<p id="snapshot">loading machine list…</p></header>',
         '<section class="panel">',
-        "<h2>1. Machine (VPMU supported list)</h2>",
+        "<h2>1. Machine (VPMU supported list + Stern SPIKE 3 releases)</h2>",
         '<label>Machine <select id="machine"></select></label>',
         '<span id="machine-info"></span>',
         year_label,

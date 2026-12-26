@@ -73,6 +73,9 @@ def test_cli_info_reports_paths_and_resources(capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["frozen"] is False
     assert data["vpmu_snapshot"]["machines"] >= 45
+    assert data["stern_spike3_machines"]["confirmed"] == 4
+    assert data["stern_spike3_machines"]["unconfirmed"] == 2
+    assert data["stern_spike3_machines"]["fetched_at"]
     assert "asset-manifest.v1.schema.json" in data["schemas"]
     assert "playfield-map.v1.schema.json" in data["schemas"]
     assert Path(data["working_root"]) == Path(data["bundle_root"])

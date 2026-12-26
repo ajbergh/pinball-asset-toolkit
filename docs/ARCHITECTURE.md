@@ -81,7 +81,8 @@ external, so the page stays valid after the ZIP is extracted elsewhere.
 
 `pinball-assets ui` runs a loopback-only `ThreadingHTTPServer` (`127.0.0.1`; other bind hosts are
 refused) serving one self-contained page. Endpoints: `GET /`, `GET /api/machines` (bundled VPMU
-snapshot), `GET /api/machine?machine=<id>`, `POST /api/machine` (validate and save search URLs,
+snapshot merged with the curated Stern SPIKE 3 list, with `platform_status`, `release_date` and
+SPIKE 3 provenance counts), `GET /api/machine?machine=<id>`, `POST /api/machine` (validate and save search URLs,
 approved hosts, network opt-in and optional year), `POST /api/run` (`discover`, `download`,
 `process`), `POST /api/rectify` (operator corners for one asset), `GET /api/image` and
 `GET /api/grid` (workspace-confined image bytes and a labelled coordinate grid). Per-machine
