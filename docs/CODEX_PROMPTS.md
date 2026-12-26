@@ -28,6 +28,12 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 4 implementation note (manual landmarks):** `geometry.py` provides the homography solver, inverse mapping for Pillow's perspective warp, quad validation gates and the `rectify` command producing `rectified/` output plus `metadata/rectification.json`. The known-corner fixture in `tests/test_geometry.py` bounds fiducial error at 0.26 px. Automatic contour detection, confidence thresholds and real-photo accuracy measurement are still open and must not be claimed.
 
+## PR 5 — Component identification and segmentation
+
+> Implement Phase 5 with an edition-aware component taxonomy, source-linked masks, tight crops, optional transparency and manual QA overrides. Acceptance: per-part references plus segmentation quality scores, no invented artwork, uncertain categories marked. Prefer manual annotations over automatic classification until a labelled benchmark exists.
+
+**Phase 5 implementation note (manual annotations):** `parts.py` plus the `parts` command export operator-outlined regions from originals or rectified images with an `outline-edge-heuristic` score and explicit `declared`/`unverified` edition applicability. Automatic component identification and a validated segmentation benchmark remain open.
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.

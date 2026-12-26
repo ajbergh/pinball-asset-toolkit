@@ -41,3 +41,12 @@ discovery:
     - url: https://pinside.com/pinball/machine/ac-dc-remastered-le/gallery
       edition: Limited Edition
       priority: 30
+components:
+  # Phase 5 manual component regions. Only operator annotations are exported; no artwork
+  # is invented. Category keys come from the taxonomy in src/pinball_assets/parts.py.
+  # `taxonomy` declares which editions a category applies to; anything undeclared is
+  # reported as unverified. Region polygons use EXIF-normalised pixels of the referenced
+  # asset, or of the rectified image when `source: rectified` is set.
+  taxonomy: []
+  regions: []
+

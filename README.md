@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), and manual-landmark perspective rectification (Phase 4, manual corners only). Automatic boundary detection, component segmentation, compositing, and VPX geometry generation are roadmap work, not implemented.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), and manual-annotation component region crops (Phase 5, operator polygons only). Automatic boundary detection, automatic component segmentation, compositing, and VPX geometry generation are roadmap work, not implemented.
 
 ## Quick start (Python 3.11+)
 
@@ -24,7 +24,7 @@ Image ingestion accepts JPEG, PNG, TIFF, WEBP, BMP, and GIF (first frame) throug
 
 ## Pipeline and commands
 
-`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`).
+`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `rectify` and `parts` are operator-driven steps described below.
 
 Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; downloads and third-party images are ignored by Git. Consult [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -54,6 +54,30 @@ processing:
 `pinball-assets rectify --config <config>` then writes `rectified/<asset-id>.png` per rectified asset and `metadata/rectification.json` with the source landmarks, target size, 3x3 source-to-target matrix, reprojection residual and a per-asset status (`rectified`, `refused` with a reason, or `skipped` when another asset was selected). Assets that are not selected or whose quad fails validation stay unrectified: originals remain in `originals/`, working PNGs in `processed/`, and rectified output in `rectified/`. Originals are re-verified by SHA-256 and never modified.
 
 The landmark fixture in `tests/test_geometry.py` rectifies a synthetic tilted quad with four interior fiducials; measured worst-case fiducial error after warping is 0.26 px with a reprojection residual of 1.2e-13 px. This is a synthetic geometric check, not evidence of accuracy on real photographs, and the target size is an operator choice rather than a measured playfield specification.
+
+## Component regions from manual annotations (Phase 5)
+
+Component export is annotation-driven: no part artwork is invented and no automatic segmentation exists. Add region polygons to the machine config:
+
+```yaml
+components:
+  taxonomy:
+    - key: ramp
+      editions: [Premium, Limited Edition]
+  regions:
+    - asset: "0123456789abcdef"
+      category: ramp
+      edition: Premium
+      label: "Left ramp entrance"
+      polygon: [[60, 50], [180, 50], [180, 140], [60, 140]]
+      transparent: true        # optional cut-out with an alpha mask
+      source: original         # or rectified for rectified/<id>.png
+      review: unreviewed       # unreviewed | accepted | rejected
+```
+
+`pinball-assets parts --config <config>` writes `parts/<asset-id>/<category>-<nn>.png` tight crops and `metadata/parts.json`. Category keys come from the built-in taxonomy (`ramp`, `plastic`, `insert`, `flipper`, `cannon`, `bell`, `train`, `tnt`, `wiring`, `playfield`, `backglass`, `cabinet`, `other`); unknown categories, unknown editions, out-of-bounds, degenerate or too-short polygons and unknown assets are rejected. A region is `applicability: declared` only when its category edition is listed in the configured taxonomy, otherwise `unverified`. Regions marked `review: rejected` are recorded but not exported (a manual QA override); `transparent: true` exports RGBA with the polygon as alpha mask.
+
+Each region records an `outline-edge-heuristic` score: mean edge response along the polygon boundary relative to the interior mean. On the test fixture an outline aligned to a drawn feature scores 0.96 while a polygon placed on flat colour scores 0.0, but this is an unvalidated heuristic, not a segmentation accuracy benchmark.
 
 ## Responsible acquisition
 
