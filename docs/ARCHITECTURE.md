@@ -58,6 +58,17 @@ declaration order (`index`, `asset`, `source`, `offset`, `crop`, `masked`, `plac
 placed by declared offsets only; the earlier layer wins an overlap, uncovered pixels stay
 transparent, and no pixel is ever synthesised.
 
+## Interchange manifests and schemas (v1)
+
+`metadata/asset-manifest.v1.json` and `metadata/playfield-map.v1.json` are written by `manifest`
+and validated against `schemas/asset-manifest.v1.schema.json` and
+`schemas/playfield-map.v1.schema.json`. Both carry `schema_version`, `kind`, `generator` and a
+`machine` subset. The playfield map declares normalized space (`[0, 1]`, top-left origin),
+`dimensions_verified` (always `false` until dimensions are measured), a transform registry per
+rectified asset and normalized placements with `uncertainty`. Validation uses the dependency-free
+subset validator in `manifests.py`; the schemas remain the documented contract for external
+consumers such as VPX-MCP.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ajbergh/pinball-asset-toolkit/schemas/asset-manifest.v1.schema.json",
+  "title": "Pinball Asset Toolkit asset manifest v1",
+  "description": "Versioned aggregate of ingested assets, quality metrics, rectification and component parts. Coordinates are pixels unless stated otherwise; physical playfield dimensions are not part of this manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "generator", "machine", "summary", "assets"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "kind": {"const": "asset-manifest"},
+    "generator": {"type": "string", "minLength": 1},
+    "machine": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "manufacturer": {"type": "string"},
+        "year": {"type": "integer", "minimum": 1900, "maximum": 2100},
+        "editions": {"type": "array", "items": {"type": "string"}},
+        "aliases": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets"],
+      "properties": {"assets": {"type": "integer", "minimum": 0}}
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "sha256", "original", "width", "height", "edition", "license", "processed", "provenance", "rectified", "quality", "parts"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "minLength": 64, "maxLength": 64},
+          "original": {"type": "string", "minLength": 1},
+          "width": {"type": "integer", "minimum": 1},
+          "height": {"type": "integer", "minimum": 1},
+          "acquired_at": {"type": ["string", "null"]},
+          "edition": {"type": "string", "minLength": 1},
+          "license": {"type": "string", "minLength": 1},
+          "processed": {"type": ["string", "null"]},
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["local_source_count", "source_urls"],
+            "properties": {
+              "local_source_count": {"type": "integer", "minimum": 0},
+              "source_urls": {"type": "array", "items": {"type": "object"}}
+            }
+          },
+          "rectified": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["output", "matrix", "target_size", "landmarks", "reprojection_error_px"],
+            "properties": {
+              "output": {"type": "string", "minLength": 1},
+              "matrix": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+              },
+              "target_size": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": "integer", "minimum": 1}
+              },
+              "landmarks": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+              },
+              "reprojection_error_px": {"type": "number", "minimum": 0}
+            }
+          },
+          "quality": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["dhash", "sharpness", "dark_clip_fraction", "bright_clip_fraction", "cluster", "representative"],
+            "properties": {
+              "dhash": {"type": "string", "minLength": 1},
+              "sharpness": {"type": "number", "minimum": 0},
+              "dark_clip_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+              "bright_clip_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+              "cluster": {"type": "string", "minLength": 1},
+              "representative": {"type": "boolean"}
+            }
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["category", "output", "applicability"],
+              "properties": {
+                "category": {"type": "string", "minLength": 1},
+                "label": {"type": ["string", "null"]},
+                "edition": {"type": ["string", "null"]},
+                "applicability": {"type": "string", "minLength": 1},
+                "output": {"type": ["string", "null"]},
+                "quality": {"type": ["object", "null"]}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

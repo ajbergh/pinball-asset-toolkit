@@ -40,6 +40,12 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 6 implementation note (manual placement):** `composite.py` plus the `composite` command write `composite/composite.png`, `composite/provenance.png`, `composite/missing.png` and `metadata/composite.json`. Automatic alignment, blending, photometric normalisation and occlusion masks remain open.
 
+## PR 8 — Normalized coordinates and versioned manifests
+
+> Export `asset-manifest.v1.json` and `playfield-map.v1.json` with committed JSON Schemas. Keep physical playfield dimensions explicitly unverified until they are measured, record the coordinate transform registry and per-placement uncertainty, and validate every generated manifest against the schemas in CI. A VPX-MCP consumer fixture needs the vpx-mcp repository and stays a separate milestone.
+
+**Phase 8 implementation note:** `manifests.py`, the `manifest` command and `schemas/*.v1.schema.json` implement the versioned interchange files with a dependency-free schema validator and normalized placements derived from the rectification transforms. Overlay previews and verified playfield dimensions remain open.
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.
