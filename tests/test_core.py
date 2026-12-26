@@ -3,6 +3,7 @@
 import hashlib
 import json
 import zipfile
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -65,6 +66,28 @@ def test_cli_init(tmp_path, monkeypatch):
     config.write_text("machine:\n  id: demo\n", encoding="utf-8")
     assert main(["init", "--config", str(config)]) == 0
     assert (tmp_path / "output" / "demo" / "originals").is_dir()
+
+
+def test_cli_info_reports_paths_and_resources(capsys):
+    assert main(["info"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["frozen"] is False
+    assert data["vpmu_snapshot"]["machines"] >= 45
+    assert "asset-manifest.v1.schema.json" in data["schemas"]
+    assert "playfield-map.v1.schema.json" in data["schemas"]
+    assert Path(data["working_root"]) == Path(data["bundle_root"])
+
+
+def test_frozen_paths_point_at_bundle_and_executable(monkeypatch, tmp_path):
+    from pinball_assets import paths
+
+    monkeypatch.setattr(paths.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(paths.sys, "_MEIPASS", str(tmp_path / "bundle"), raising=False)
+    monkeypatch.setattr(paths.sys, "executable", str(tmp_path / "app" / "pinball.exe"))
+    assert paths.is_frozen() is True
+    assert paths.bundle_root() == (tmp_path / "bundle").resolve()
+    assert paths.working_root() == (tmp_path / "app").resolve()
+    assert paths.resource_dir("data") == (tmp_path / "bundle").resolve() / "data"
 
 
 def test_reject_input_workspace(tmp_path):

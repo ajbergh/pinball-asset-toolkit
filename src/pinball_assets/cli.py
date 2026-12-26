@@ -25,9 +25,11 @@ from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
 from pinball_assets.manifests import write_manifests
 from pinball_assets.parts import export_parts, write_parts
+from pinball_assets.paths import bundle_root, is_frozen, resource_dir, working_root
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 from pinball_assets.quality import analyze, write_quality
 from pinball_assets.ui import create_server
+from pinball_assets.vpmu import load_snapshot
 
 
 def _run_ui(port: int) -> int:
@@ -50,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
                             "analyze", "rectify", "parts", "composite", "manifest", "browser",
-                            "ui"]
+                            "ui", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -68,6 +70,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "ui":
         return _run_ui(args.port)
+    if args.command == "info":
+        snapshot = load_snapshot()
+        print(json.dumps({
+            "frozen": is_frozen(),
+            "bundle_root": str(bundle_root()),
+            "working_root": str(working_root()),
+            "vpmu_snapshot": snapshot["counts"],
+            "schemas": sorted(path.name for path in resource_dir("schemas").glob("*.json")),
+        }, indent=2))
+        return 0
     if args.config is None:
         parser.error("--config is required for this command")
     config = load_config(args.config)

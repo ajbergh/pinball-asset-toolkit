@@ -24,7 +24,7 @@ Image ingestion accepts JPEG, PNG, TIFF, WEBP, BMP, and GIF (first frame) throug
 
 ## Pipeline and commands
 
-`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `rectify` and `parts` are operator-driven steps described below.
+`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `info` reports resolved resource/working roots and bundled resources (useful for a built exe). `rectify` and `parts` are operator-driven steps described below.
 
 Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; downloads and third-party images are ignored by Git. Consult [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -129,6 +129,20 @@ Every `src`/`href` is verified during the build: links must stay inside the work
 - **Rectify helper** - pick an asset to see a labelled coordinate grid, enter four corners as `x,y` lines plus a target size, and the result (or the refusal reason) is shown immediately.
 
 The server exposes only `/`, `/api/machines`, `/api/machine`, `/api/run`, `/api/rectify`, `/api/image` and `/api/grid`; image paths are confined to the selected workspace and paths that escape it are rejected.
+
+## Scripts
+
+```powershell
+pwsh -File scripts\build-exe.ps1 -Clean    # builds dist\pinball-assets.exe (PyInstaller, single file)
+pwsh -File scripts\start-ui.ps1            # serves the UI at http://127.0.0.1:8000/
+pwsh -File scripts\start-ui.ps1 -FromExe   # same, using the built dist\pinball-assets.exe
+```
+
+`build-exe.ps1` creates `.venv` when missing (override with `-Python`/`-Venv`), installs the package with the `exe` extra (`pyinstaller`), bundles `schemas/` and `data/` into a single-file console executable under `dist/` and smoke-tests it: `--help` plus `info`, asserting the frozen flag, the bundled VPMU snapshot and the schemas. Use `-Clean` to wipe previous PyInstaller work files and `-SkipInstall` to reuse an existing environment.
+
+`start-ui.ps1` prefers `dist\pinball-assets.exe` when `-FromExe` is passed, otherwise `.venv\Scripts\pinball-assets.exe`, otherwise `.venv\Scripts\python.exe -m pinball_assets`; `-Port` changes the loopback port (default 8000) and `-OpenBrowser` opens the page once the server starts. Ctrl+C stops it.
+
+A built executable is frozen-aware: read-only resources are read from the bundle, while `output/` and `cache/` are written beside the executable. `pinball-assets info` prints the resolved bundle and working roots, the VPMU snapshot counts and the bundled schemas.
 
 ## Responsible acquisition
 

@@ -14,8 +14,10 @@ import re
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pinball_assets.paths import resource_dir
+
 SNAPSHOT_SCHEMA_VERSION = 1
-SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "data" / "vpmu-machines.json"
+SNAPSHOT_PATH = resource_dir("data") / "vpmu-machines.json"
 REPO_URL = "https://github.com/VPMUnleashed/vpmu"
 README_URL = "https://raw.githubusercontent.com/VPMUnleashed/vpmu/main/README.md"
 SECTION_HEADING = "## Supported machines"
