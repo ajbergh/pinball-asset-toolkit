@@ -151,6 +151,20 @@ def workspace_dir(output_root: Path, machine_id: str) -> Path:
     return output_root / machine_id
 
 
+def machine_workspace(output_root: Path, machine: dict) -> Path:
+    """Workspace folder for a machine, following configured workspace aliases.
+
+    The curated Stern SPIKE 3 ids follow the manufacturer slugs, while some CLI
+    configs use older workspace folder names; an alias that already holds
+    collected assets wins so the UI keeps showing that workspace.
+    """
+    for name in [machine["id"], *machine.get("workspace_aliases", [])]:
+        folder = output_root / name
+        if (folder / "metadata" / "assets.json").is_file():
+            return folder
+    return output_root / machine["id"]
+
+
 def list_outputs(folder: Path) -> list[dict]:
     """Collected assets in the machine workspace with their pipeline state."""
     metadata = folder / "metadata"
@@ -201,7 +215,7 @@ def run_job(machine: dict, action: str, limit: int, state_dir: Path, output_root
     if action not in {"discover", "download", "process"}:
         raise ValueError("Unknown action")
     config = load_machine_state(state_dir, machine)
-    folder = workspace_dir(output_root, machine["id"])
+    folder = machine_workspace(output_root, machine)
     result = {"ok": True, "action": action, "errors": [], "records": [], "summary": {},
               "outputs": list_outputs(folder)}
     hosts = config["source_policy"].get("approved_hosts", [])
@@ -362,7 +376,7 @@ class UiHandler(BaseHTTPRequestHandler):
         return machine
 
     def _folder(self, machine_id: str) -> Path:
-        return workspace_dir(self.context.output_root, self._machine(machine_id)["id"])
+        return machine_workspace(self.context.output_root, self._machine(machine_id))
 
     def _send(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
@@ -450,27 +464,31 @@ class UiHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/rectify":
             machine = self._machine(str(payload.get("machine", "")))
-            folder = workspace_dir(self.context.output_root, machine["id"])
+            folder = machine_workspace(self.context.output_root, machine)
             self._json(200, rectify_asset(folder, payload))
             return
         self._json(404, {"error": "Not found"})
 
     def _machines_payload(self) -> dict:
-        machines = [
-            {"id": machine["id"], "title": machine["title"],
-             "manufacturer": machine["manufacturer"],
-             "platform": machine.get("platform", ""),
-             "platform_status": machine.get("platform_status", "confirmed"),
-             "release_date": machine.get("release_date"),
-             "source": machine.get("source", "VPMU"),
-             "entries": len(machine.get("entries", []))}
-            for machine in self.context.machines.values()
-        ]
+        machines = []
+        for machine in self.context.machines.values():
+            outputs = list_outputs(machine_workspace(self.context.output_root, machine))
+            machines.append({
+                "id": machine["id"], "title": machine["title"],
+                "manufacturer": machine["manufacturer"],
+                "platform": machine.get("platform", ""),
+                "platform_status": machine.get("platform_status", "confirmed"),
+                "release_date": machine.get("release_date"),
+                "source": machine.get("source", "VPMU"),
+                "entries": len(machine.get("entries", [])),
+                "images": len(outputs),
+                "rectified": sum(1 for entry in outputs if entry.get("rectified")),
+            })
         return {"machines": machines, "snapshot": self.context.snapshot,
                 "stern_spike3": self.context.stern_spike3, "source": REPO_URL}
 
     def _machine_payload(self, machine: dict, config: dict) -> dict:
-        folder = workspace_dir(self.context.output_root, machine["id"])
+        folder = machine_workspace(self.context.output_root, machine)
         return {
             "machine": {
                 "id": machine["id"], "title": machine["title"],
@@ -483,9 +501,10 @@ class UiHandler(BaseHTTPRequestHandler):
                 "entries": machine.get("entries", []),
                 "evidence": machine.get("evidence", []),
                 "note": machine.get("note"),
+                "suggested_sources": machine.get("suggested_sources", []),
             },
             "config": config_view(config),
-            "workspace": f"output/{machine['id']}",
+            "workspace": f"output/{folder.name}",
             "outputs": list_outputs(folder),
         }
 
@@ -516,40 +535,72 @@ def create_server(*, state_dir: Path | None = None, output_root: Path | None = N
 
 
 STYLE = """
-body{font-family:system-ui,sans-serif;margin:0;background:#14171c;color:#e8eaed}
-header{padding:16px 24px 0}
-h1{font-size:1.25rem;margin:0 0 4px}
+:root{--bg:#14171c;--panel:#1b2129;--panel-2:#10141a;--text:#e8eaed;--muted:#9aa4b1;
+--line:#2c3540;--accent:#2b5d9c;--accent-text:#fff;--ok:#7bd88f;--warn:#ffb74d;--err:#ff8a80;
+--shadow:0 6px 18px rgba(0,0,0,.35)}
+@media (prefers-color-scheme: light){:root{--bg:#f4f6f9;--panel:#ffffff;--panel-2:#f0f2f6;
+--text:#1c2430;--muted:#5b6776;--line:#d4dae2;--accent:#1f5fa8;--ok:#1b7a3a;--warn:#8a5a00;
+--err:#b3261e;--shadow:0 6px 18px rgba(15,23,42,.12)}}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text);line-height:1.4}
+header.top{max-width:1200px;margin:0 auto;padding:18px 20px 4px;display:flex;flex-wrap:wrap;
+gap:6px 20px;justify-content:space-between;align-items:flex-end}
+h1{font-size:1.3rem;margin:0 0 4px}
 h2{font-size:1rem;margin:0 0 8px}
-#snapshot{color:#9aa4b1;font-size:.78rem;margin:0 0 8px}
-#machine-info{font-size:.8rem;color:#b6c0cc}
-.panel{margin:12px 24px;padding:14px 16px;background:#1b2129;border-radius:8px;
-display:flex;flex-direction:column;gap:8px}
-label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#b6c0cc}
-label.inline{flex-direction:row;align-items:center;gap:6px;color:#e8eaed}
-input,select,textarea{background:#10141a;color:#e8eaed;border:1px solid #2c3540;border-radius:4px;
-padding:6px 8px;font-family:inherit;font-size:.85rem}
+main{max-width:1200px;margin:0 auto;padding:0 20px 24px}
+#snapshot,#workspace-summary,#machine-count,#gallery-hint,#rectify-hint{color:var(--muted);
+font-size:.78rem;margin:0}
+#machine-info{font-size:.82rem;color:var(--text);display:block}
+.panel{margin:12px 0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);
+border-radius:10px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--muted)}
+label.inline{flex-direction:row;align-items:center;gap:6px;color:var(--text);flex-wrap:wrap}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.grow{flex:1 1 240px;min-width:200px}
+input,select,textarea{background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+border-radius:6px;padding:7px 9px;font-family:inherit;font-size:.85rem}
+input:focus,select:focus,textarea:focus,button:focus{outline:2px solid var(--accent);outline-offset:1px}
 textarea{resize:vertical;font-family:ui-monospace,Consolas,monospace}
 .buttons{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button{background:#2b5d9c;color:#fff;border:0;border-radius:4px;padding:8px 14px;cursor:pointer;
-font-size:.85rem}
+button{background:var(--accent);color:var(--accent-text);border:0;border-radius:6px;padding:8px 14px;
+cursor:pointer;font-size:.85rem}
+button.secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
 button:disabled{opacity:.5;cursor:wait}
-.log{background:#10141a;border-radius:6px;padding:10px;font-family:ui-monospace,Consolas,monospace;
+.log{background:var(--panel-2);border-radius:8px;padding:10px;font-family:ui-monospace,Consolas,monospace;
 font-size:.78rem;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em;max-height:260px;
 overflow:auto}
-.log.error{color:#ff8a80;border:1px solid #5c2b2b}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.card{background:#10141a;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:6px}
-.card img{width:100%;height:150px;object-fit:contain;background:#05070a;border-radius:4px}
-.meta{font-size:.72rem;color:#b6c0cc;overflow-wrap:anywhere}
-.badge{font-size:.68rem;border-radius:4px;padding:2px 6px;background:#27303b;color:#c7d2de;
-align-self:flex-start}
-.badge.ok{background:#1c3323;color:#7bd88f}
-.badge.warn{background:#3a2c1a;color:#ffb74d}
-#grid{max-width:100%;border-radius:6px;border:1px solid #2c3540}
+.log.error{color:var(--err);border:1px solid var(--err)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.card{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px;
+display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s ease,
+transform .15s ease}
+.card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.card.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.card img{width:100%;height:150px;object-fit:contain;background:var(--bg);border-radius:4px}
+.meta{font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}
+.badge{font-size:.68rem;border-radius:4px;padding:2px 6px;background:var(--panel);color:var(--text);
+align-self:flex-start;border:1px solid var(--line)}
+.badge.ok{background:rgba(123,216,143,.18);color:var(--ok);border-color:transparent}
+.badge.warn{background:rgba(255,183,77,.18);color:var(--warn);border-color:transparent}
+#machine-details{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.78rem;
+color:var(--muted)}
+#machine-details .evidence{flex-basis:100%;background:var(--panel-2);border-left:3px solid var(--accent);
+padding:6px 8px;border-radius:4px;color:var(--text);overflow-wrap:anywhere}
+.canvas-wrap{position:relative;align-self:flex-start;max-width:100%}
+#grid{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);cursor:crosshair;
+display:block;background:var(--panel-2)}
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:10;
+max-width:min(360px,90vw)}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+border-radius:8px;padding:10px 12px;font-size:.8rem;box-shadow:var(--shadow)}
+.toast.ok{border-left-color:var(--ok)}
+.toast.error{border-left-color:var(--err)}
+@media (max-width:600px){header.top{padding:14px 14px 2px}main{padding:0 14px 20px}}
 """
 
 SCRIPT = r"""
-const state = { machines: [], snapshot: null, outputs: [] };
+const state = { machines: [], snapshot: null, stern: null, outputs: [], corners: [],
+  grid: null, gridToken: 0 };
 const $ = (id) => document.getElementById(id);
 
 async function api(path, body) {
@@ -574,22 +625,126 @@ function setLog(lines, isError) {
   });
 }
 
+function toast(message, kind) {
+  const item = document.createElement('div');
+  item.className = 'toast' + (kind ? ' ' + kind : '');
+  item.textContent = message;
+  $('toasts').appendChild(item);
+  window.setTimeout(() => { item.remove(); }, 4500);
+}
+
+function machineOptionLabel(machine) {
+  const bits = [machine.title];
+  if (machine.entries) { bits.push(machine.entries + (machine.entries === 1 ? ' set' : ' sets')); }
+  if (machine.images) { bits.push(machine.images + (machine.images === 1 ? ' image' : ' images')); }
+  return bits.join(' · ');
+}
+
+function renderWorkspaceSummary() {
+  const used = state.machines.filter((machine) => machine.images > 0);
+  if (!used.length) {
+    $('workspace-summary').textContent = 'No collected images in any workspace yet.';
+    return;
+  }
+  $('workspace-summary').textContent = 'Workspaces with images: '
+    + used.map((machine) => machine.title + ' (' + machine.images + ')').join(' · ');
+}
+
+function updateMachineImages(id, images) {
+  const machine = state.machines.find((item) => item.id === id);
+  if (!machine) { return; }
+  machine.images = images;
+  const option = Array.from($('machine').options).find((item) => item.value === id);
+  if (option) { option.textContent = machineOptionLabel(machine); }
+  renderWorkspaceSummary();
+}
+
+function parseCorners() {
+  const rows = $('corners').value.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+  const pairs = rows.map((line) => line.split(/[\s,]+/).filter(Boolean).map(Number));
+  return pairs.filter((pair) => pair.length === 2 && pair.every((value) => Number.isFinite(value)));
+}
+
+function drawGrid() {
+  const canvas = $('grid');
+  if (!state.grid || canvas.hidden) { return; }
+  const ctx = canvas.getContext('2d');
+  const entry = state.grid.entry;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(state.grid.image, 0, 0, canvas.width, canvas.height);
+  const points = state.corners.map((pair) => [
+    pair[0] / entry.width * canvas.width, pair[1] / entry.height * canvas.height
+  ]);
+  if (points.length > 1) {
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = Math.max(2, canvas.width / 400);
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    points.slice(1).forEach((point) => ctx.lineTo(point[0], point[1]));
+    if (points.length === 4) { ctx.closePath(); }
+    ctx.stroke();
+  }
+  const radius = Math.max(8, canvas.width / 80);
+  points.forEach((point, index) => {
+    ctx.beginPath();
+    ctx.arc(point[0], point[1], radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,59,48,.85)';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold ' + Math.round(radius * 1.2) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(index + 1), point[0], point[1]);
+  });
+}
+
 function updateGrid() {
   const entry = state.outputs.find((item) => item.id === $('rect-asset').value);
-  const image = $('grid');
-  if (entry && entry.processed) {
-    image.src = '/api/grid?machine=' + encodeURIComponent($('machine').value)
-      + '&path=' + encodeURIComponent(entry.processed);
-    image.hidden = false;
-  } else {
-    image.hidden = true;
-    image.removeAttribute('src');
+  const canvas = $('grid');
+  const token = ++state.gridToken;
+  if (!entry || !entry.processed) {
+    state.grid = null;
+    canvas.hidden = true;
+    drawGrid();
+    return;
   }
+  const image = new Image();
+  image.onload = () => {
+    if (token !== state.gridToken) { return; }
+    state.grid = { image: image, entry: entry };
+    canvas.hidden = false;
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    drawGrid();
+  };
+  image.onerror = () => { state.grid = null; canvas.hidden = true; };
+  image.src = '/api/grid?machine=' + encodeURIComponent($('machine').value)
+    + '&path=' + encodeURIComponent(entry.processed);
+}
+
+function markSelectedCard() {
+  const selected = $('rect-asset').value;
+  document.querySelectorAll('#gallery .card').forEach((card) => {
+    card.classList.toggle('selected', card.dataset.id === selected);
+  });
+}
+
+function selectAsset(id) {
+  $('rect-asset').value = id;
+  state.corners = parseCorners();
+  markSelectedCard();
+  updateGrid();
 }
 
 function renderOutputs(outputs) {
   state.outputs = outputs || [];
   $('count').textContent = String(state.outputs.length);
+  $('gallery-hint').textContent = state.outputs.length
+    ? 'Click a card to select it for rectification.'
+    : 'No collected images yet - run Discover and Download, or ingest local files with the CLI.';
   const gallery = $('gallery');
   gallery.textContent = '';
   const rectSelect = $('rect-asset');
@@ -598,6 +753,16 @@ function renderOutputs(outputs) {
   state.outputs.forEach((entry) => {
     const card = document.createElement('article');
     card.className = 'card';
+    card.dataset.id = entry.id;
+    card.tabIndex = 0;
+    card.title = 'Select ' + entry.id.slice(0, 8) + ' for rectification';
+    card.addEventListener('click', () => selectAsset(entry.id));
+    card.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectAsset(entry.id);
+      }
+    });
     const image = document.createElement('img');
     const relative = entry.rectified || entry.processed || entry.original;
     image.src = '/api/image?machine=' + encodeURIComponent($('machine').value)
@@ -630,6 +795,7 @@ function renderOutputs(outputs) {
   if (previous && state.outputs.some((entry) => entry.id === previous)) {
     rectSelect.value = previous;
   }
+  markSelectedCard();
   updateGrid();
 }
 
@@ -643,6 +809,89 @@ function payload(extra) {
   }, extra || {});
 }
 
+function renderMachineDetails(machine) {
+  const box = $('machine-details');
+  box.textContent = '';
+  const badge = (text, kind) => {
+    const span = document.createElement('span');
+    span.className = 'badge' + (kind ? ' ' + kind : '');
+    span.textContent = text;
+    box.appendChild(span);
+  };
+  if (machine.platform) {
+    badge(machine.platform + (machine.platform_status === 'unconfirmed' ? ' (unconfirmed)' : ''),
+      machine.platform_status === 'unconfirmed' ? 'warn' : 'ok');
+  }
+  if (machine.release_date) { badge('released ' + machine.release_date); }
+  badge(machine.source || 'VPMU');
+  (machine.evidence || []).forEach((item) => {
+    const row = document.createElement('div');
+    row.className = 'evidence';
+    row.textContent = '"' + item.quote + '" - ' + item.url;
+    box.appendChild(row);
+  });
+  if (machine.note) {
+    const row = document.createElement('div');
+    row.className = 'evidence';
+    row.textContent = machine.note;
+    box.appendChild(row);
+  }
+  const suggestions = $('suggestions');
+  suggestions.textContent = '';
+  (machine.suggested_sources || []).forEach((url) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = 'Add suggested source: ' + url;
+    button.addEventListener('click', () => addSuggested(url));
+    suggestions.appendChild(button);
+  });
+}
+
+function addSuggested(url) {
+  let host = '';
+  try { host = new URL(url).hostname.toLowerCase(); } catch (err) { host = ''; }
+  const append = (id, value) => {
+    const lines = $(id).value.split('\n').map((line) => line.trim()).filter(Boolean);
+    if (!lines.includes(value)) { lines.push(value); }
+    $(id).value = lines.join('\n');
+  };
+  append('urls', url);
+  if (host) { append('hosts', host); }
+  toast('Added ' + url + (host ? ' and host ' + host : '') + '. Save to apply.', 'ok');
+}
+
+function filterMachines() {
+  const query = ($('machine-filter').value || '').trim().toLowerCase();
+  const select = $('machine');
+  let visible = 0;
+  Array.from(select.querySelectorAll('optgroup')).forEach((group) => {
+    let groupVisible = 0;
+    Array.from(group.querySelectorAll('option')).forEach((option) => {
+      const machine = state.machines.find((item) => item.id === option.value);
+      const text = machine
+        ? [machine.title, machine.manufacturer, machine.platform, machine.platform_status,
+           machine.id].join(' ').toLowerCase()
+        : option.textContent.toLowerCase();
+      const show = query === '' || text.indexOf(query) !== -1;
+      option.hidden = !show;
+      option.disabled = !show;
+      if (show) { groupVisible += 1; }
+    });
+    group.hidden = groupVisible === 0;
+    group.disabled = groupVisible === 0;
+    visible += groupVisible;
+  });
+  $('machine-count').textContent = visible + ' of ' + state.machines.length + ' machines shown';
+  const current = select.value;
+  const currentOption = Array.from(select.options).find((option) => option.value === current);
+  if ((!currentOption || currentOption.hidden) && visible > 0) {
+    const first = Array.from(select.options).find((option) => !option.hidden && !option.disabled);
+    select.value = first.value;
+    selectMachine(first.value);
+  }
+}
+
 async function selectMachine(id) {
   if (!id) { return; }
   try {
@@ -652,49 +901,62 @@ async function selectMachine(id) {
     $('urls').value = data.config.search_urls.join('\n');
     $('hosts').value = data.config.approved_hosts.join('\n');
     $('allow').checked = Boolean(data.config.allow_network);
-    $('machine-info').textContent = data.machine.title + ' · ' + data.machine.manufacturer
-      + (data.machine.platform ? ' · ' + data.machine.platform
-        + (data.machine.platform_status === 'unconfirmed' ? ' (unconfirmed)' : '') : '')
-      + (data.machine.entries.length
-        ? ' · ' + data.machine.entries.length + ' VPMU set(s)' : '')
-      + (data.machine.release_date ? ' · released ' + data.machine.release_date : '')
-      + ' · workspace ' + data.workspace;
-    renderOutputs(data.outputs);
-    const lines = ['Loaded ' + data.machine.title + '. Workspace ' + data.workspace + '.'];
-    if (data.machine.platform_status === 'unconfirmed') {
-      lines.push('Platform note: ' + (data.machine.note
-        || data.machine.platform + ' is not confirmed by a published source for this title.'));
+    const machine = data.machine;
+    const parts = [machine.title, machine.manufacturer];
+    if (machine.platform) {
+      parts.push(machine.platform
+        + (machine.platform_status === 'unconfirmed' ? ' (unconfirmed)' : ''));
     }
-    (data.machine.evidence || []).forEach((item) => {
+    if (machine.entries.length) { parts.push(machine.entries.length + ' VPMU set(s)'); }
+    if (machine.release_date) { parts.push('released ' + machine.release_date); }
+    parts.push(data.outputs.length + ' image(s)');
+    parts.push('workspace ' + data.workspace);
+    $('machine-info').textContent = parts.join(' · ');
+    renderMachineDetails(machine);
+    renderOutputs(data.outputs);
+    updateMachineImages(machine.id, data.outputs.length);
+    const lines = ['Loaded ' + machine.title + '. Workspace ' + data.workspace + '.'];
+    if (machine.platform_status === 'unconfirmed') {
+      lines.push('Platform note: ' + (machine.note
+        || machine.platform + ' is not confirmed by a published source for this title.'));
+    }
+    (machine.evidence || []).forEach((item) => {
       lines.push('Platform source: "' + item.quote + '" (' + item.url + ')');
     });
     setLog(lines);
   } catch (err) {
     setLog(['Error: ' + err.message], true);
+    toast('Error: ' + err.message, 'error');
   }
 }
 """
 
 SCRIPT += r"""
-async function save() {
+async function save(quiet) {
   try {
     const data = await api('/api/machine', payload());
     $('urls').value = data.config.search_urls.join('\n');
     $('hosts').value = data.config.approved_hosts.join('\n');
     renderOutputs(data.outputs);
+    updateMachineImages(data.machine.id, data.outputs.length);
     setLog(['Saved: ' + data.config.search_urls.length + ' URL(s), '
       + data.config.approved_hosts.length + ' approved host(s), network '
       + (data.config.allow_network ? 'enabled' : 'disabled') + '.']);
+    if (!quiet) {
+      toast('Saved ' + data.config.search_urls.length + ' URL(s) and '
+        + data.config.approved_hosts.length + ' approved host(s).', 'ok');
+    }
     return true;
   } catch (err) {
     setLog(['Error: ' + err.message], true);
+    toast('Save failed: ' + err.message, 'error');
     return false;
   }
 }
 
 async function run(action) {
   const buttons = ['save', 'discover', 'download', 'process', 'rectify'];
-  if (!(await save())) { return; }
+  if (!(await save(true))) { return; }
   buttons.forEach((id) => { $(id).disabled = true; });
   setLog(['Working: ' + action + ' ...']);
   try {
@@ -702,6 +964,7 @@ async function run(action) {
       action: action, limit: Number($('limit').value || 10)
     }));
     renderOutputs(data.outputs);
+    updateMachineImages($('machine').value, data.outputs.length);
     const lines = [action + (data.ok ? ' finished.' : ' finished with errors.')];
     Object.keys(data.summary || {}).forEach((key) => {
       lines.push(key + ': ' + JSON.stringify(data.summary[key]));
@@ -713,8 +976,11 @@ async function run(action) {
     const errors = (data.errors || []).map((entry) =>
       'ERROR ' + (entry.url ? entry.url + ' - ' : '') + entry.error);
     setLog(lines.concat(errors), errors.length > 0 || !data.ok);
+    toast(action + (data.ok ? ' finished.' : ' finished with errors.'),
+      data.ok ? 'ok' : 'error');
   } catch (err) {
     setLog(['Error: ' + err.message], true);
+    toast('Error: ' + err.message, 'error');
   } finally {
     buttons.forEach((id) => { $(id).disabled = false; });
   }
@@ -722,13 +988,30 @@ async function run(action) {
 """
 
 SCRIPT += r"""
+function gridClick(event) {
+  if (!state.grid) { return; }
+  const entry = state.grid.entry;
+  if (state.corners.length >= 4) {
+    toast('Four corners are already set. Clear or edit them before adding more.', 'error');
+    return;
+  }
+  const canvas = $('grid');
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) { return; }
+  const gx = (event.clientX - rect.left) * canvas.width / rect.width;
+  const gy = (event.clientY - rect.top) * canvas.height / rect.height;
+  const x = Math.max(0, Math.min(entry.width, Math.round(gx * entry.width / canvas.width)));
+  const y = Math.max(0, Math.min(entry.height, Math.round(gy * entry.height / canvas.height)));
+  state.corners.push([x, y]);
+  $('corners').value = state.corners.map((pair) => pair[0] + ',' + pair[1]).join('\n');
+  drawGrid();
+}
+
 async function rectifyNow() {
-  const rows = $('corners').value.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-  const corners = rows.map((line) => line.split(/[\s,]+/).filter(Boolean).map(Number));
-  const valid = corners.length === 4 && corners.every(
-    (pair) => pair.length === 2 && pair.every((value) => Number.isFinite(value)));
-  if (!valid) {
+  const corners = parseCorners();
+  if (corners.length !== 4) {
     setLog(['Corners need four lines of "x,y" numbers, e.g. 120,60'], true);
+    toast('Corners need four "x,y" lines (click the grid or type them).', 'error');
     return;
   }
   try {
@@ -739,29 +1022,51 @@ async function rectifyNow() {
       target_size: [Number($('tw').value), Number($('th').value)]
     });
     renderOutputs(data.outputs);
+    updateMachineImages($('machine').value, data.outputs.length);
     if (data.ok && data.record) {
-      setLog(['Rectified ' + data.record.id + ' -> ' + data.record.output
-        + ' (reprojection ' + data.record.reprojection_error_px + ' px)']);
+      const line = 'Rectified ' + data.record.id + ' -> ' + data.record.output
+        + ' (reprojection ' + data.record.reprojection_error_px + ' px)';
+      setLog([line]);
+      toast(line, 'ok');
     } else {
       const reason = data.record && data.record.reason ? data.record.reason : 'unknown reason';
       setLog(['Rectify refused: ' + reason], true);
+      toast('Rectify refused: ' + reason, 'error');
     }
   } catch (err) {
     setLog(['Error: ' + err.message], true);
+    toast('Error: ' + err.message, 'error');
   }
 }
 
 async function init() {
   $('machine').addEventListener('change', (event) => selectMachine(event.target.value));
-  $('save').addEventListener('click', save);
+  $('machine-filter').addEventListener('input', filterMachines);
+  $('save').addEventListener('click', () => save());
   $('discover').addEventListener('click', () => run('discover'));
   $('download').addEventListener('click', () => run('download'));
   $('process').addEventListener('click', () => run('process'));
-  $('rect-asset').addEventListener('change', updateGrid);
+  $('rect-asset').addEventListener('change', () => {
+    state.corners = parseCorners();
+    markSelectedCard();
+    updateGrid();
+  });
+  $('corners').addEventListener('input', () => {
+    state.corners = parseCorners();
+    drawGrid();
+  });
+  $('clear-corners').addEventListener('click', () => {
+    state.corners = [];
+    $('corners').value = '';
+    drawGrid();
+    toast('Corners cleared.', 'ok');
+  });
+  $('grid').addEventListener('click', gridClick);
   $('rectify').addEventListener('click', rectifyNow);
   const data = await api('/api/machines');
   state.machines = data.machines;
   state.snapshot = data.snapshot;
+  state.stern = data.stern_spike3 || {};
   const select = $('machine');
   select.textContent = '';
   const groups = new Map();
@@ -776,8 +1081,7 @@ async function init() {
     }
     const option = document.createElement('option');
     option.value = machine.id;
-    option.textContent = machine.title + (machine.entries
-      ? ' · ' + machine.entries + (machine.entries === 1 ? ' set' : ' sets') : '');
+    option.textContent = machineOptionLabel(machine);
     groups.get(label).appendChild(option);
   });
   const snapshot = data.snapshot || {};
@@ -789,6 +1093,8 @@ async function init() {
     + (counts.sets || '?') + ' VPMU sets · VPMU snapshot ' + (snapshot.fetched_at || 'unknown')
     + ' · SPIKE 3 list ' + (curated.fetched_at || 'unknown')
     + ' · ' + (curated.confirmed || 0) + ' confirmed, ' + (curated.unconfirmed || 0) + ' unconfirmed';
+  renderWorkspaceSummary();
+  filterMachines();
   await selectMachine(select.value);
 }
 
@@ -829,8 +1135,8 @@ def page_html() -> str:
         '<input id="th" type="number" min="1" value="500"></label>'
     )
     log_panel = (
-        '<section class="panel"><h2>Status and errors</h2>'
-        '<div id="log" class="log"></div></section>'
+        '<section class="panel" id="panel-status"><h2>Status and errors</h2>'
+        '<div id="log" class="log" role="status" aria-live="polite"></div></section>'
     )
     return "\n".join([
         "<!DOCTYPE html>",
@@ -838,15 +1144,25 @@ def page_html() -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         "<title>Pinball Asset Toolkit</title>",
         f"<style>{STYLE}</style></head><body>",
-        "<header><h1>Pinball Asset Toolkit</h1>",
-        '<p id="snapshot">loading machine list…</p></header>',
-        '<section class="panel">',
+        '<header class="top"><div><h1>Pinball Asset Toolkit</h1>',
+        '<p id="snapshot">loading machine list…</p></div>',
+        '<p id="workspace-summary"></p></header>',
+        "<main>",
+        '<section class="panel" id="panel-machine">',
         "<h2>1. Machine (VPMU supported list + Stern SPIKE 3 releases)</h2>",
-        '<label>Machine <select id="machine"></select></label>',
+        '<div class="row">',
+        ('<label class="grow">Filter machines '
+         '<input id="machine-filter" type="search" autocomplete="off" '
+         'placeholder="Title, manufacturer, platform"></label>'),
+        '<label class="grow">Machine <select id="machine"></select></label>',
+        "</div>",
+        '<p id="machine-count"></p>',
         '<span id="machine-info"></span>',
+        '<div id="machine-details"></div>',
+        '<div id="suggestions" class="buttons"></div>',
         year_label,
         "</section>",
-        '<section class="panel">',
+        '<section class="panel" id="panel-urls">',
         "<h2>2. URLs to search for images (one per line, editable)</h2>",
         f'<textarea id="urls" rows="6" spellcheck="false" {urls_placeholder}></textarea>',
         "<h2>Approved hosts (one per line)</h2>",
@@ -860,17 +1176,26 @@ def page_html() -> str:
         '<button id="process">Process &amp; analyze</button>',
         "</div></section>",
         log_panel,
-        '<section class="panel"><h2>3. Collected images (<span id="count">0</span>)</h2>',
+        ('<section class="panel" id="panel-gallery">'
+         '<h2>3. Collected images (<span id="count">0</span>)</h2>'),
+        '<p id="gallery-hint"></p>',
         '<div id="gallery" class="gallery"></div></section>',
-        '<section class="panel"><h2>4. Rectify one asset (operator landmarks)</h2>',
+        ('<section class="panel" id="panel-rectify">'
+         "<h2>4. Rectify one asset (operator landmarks)</h2>"),
         '<label>Asset <select id="rect-asset"></select></label>',
-        '<img id="grid" alt="selected asset with coordinate grid" hidden>',
+        ('<p id="rectify-hint">Click the grid to place corners (up to 4), or type coordinates '
+         "below. Corner order follows the target rectangle.</p>"),
+        ('<div class="canvas-wrap"><canvas id="grid" hidden '
+         'aria-label="selected asset with coordinate grid and corner markers"></canvas></div>'),
         corners_label,
         '<div class="buttons">',
+        '<button id="clear-corners" type="button" class="secondary">Clear corners</button>',
         target_width,
         target_height,
         '<button id="rectify">Rectify</button>',
         "</div></section>",
+        "</main>",
+        '<div id="toasts" class="toasts" aria-live="polite"></div>',
         f"<script>{SCRIPT}</script>",
         "</body></html>",
     ]) + "\n"

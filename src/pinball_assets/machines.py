@@ -12,6 +12,7 @@ whose published material never names the platform is kept as
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from pinball_assets.vpmu import load_snapshot
 STERN_SPIKE3_SCHEMA_VERSION = 1
 STERN_SPIKE3_PATH = resource_dir("data") / "stern-spike3-machines.json"
 PLATFORM_STATUSES = {"confirmed", "unconfirmed"}
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
 def load_stern_spike3(path: Path | None = None) -> dict:
@@ -38,7 +40,8 @@ def load_stern_spike3(path: Path | None = None) -> dict:
     dates: list[str] = []
     for machine in machines:
         machine_id = machine.get("id")
-        if not machine_id or machine_id in seen:
+        if (not isinstance(machine_id, str) or machine_id in seen
+                or not SLUG_RE.fullmatch(machine_id)):
             raise ValueError(f"Invalid or duplicate Stern SPIKE 3 machine id: {machine_id!r}")
         seen.add(machine_id)
         status = machine.get("platform_status")
@@ -47,6 +50,17 @@ def load_stern_spike3(path: Path | None = None) -> dict:
         released = str(machine.get("release_date", ""))
         date.fromisoformat(released)
         dates.append(released)
+        aliases = machine.get("workspace_aliases", [])
+        if (not isinstance(aliases, list) or machine_id in aliases
+                or len(set(aliases)) != len(aliases)
+                or any(not isinstance(alias, str) or not SLUG_RE.fullmatch(alias)
+                       for alias in aliases)):
+            raise ValueError(f"Invalid workspace_aliases for {machine_id}")
+        suggestions = machine.get("suggested_sources", [])
+        if (not isinstance(suggestions, list)
+                or any(not isinstance(url, str) or not url.startswith(("https://", "http://"))
+                       for url in suggestions)):
+            raise ValueError(f"Invalid suggested_sources for {machine_id}")
         if status == "confirmed":
             evidence = machine.get("evidence") or []
             if not evidence:
@@ -81,11 +95,17 @@ def all_machines(vpmu_snapshot: dict | None = None, stern_spike3: dict | None = 
             "game_url": None,
             "evidence": [],
             "note": None,
+            "workspace_aliases": [],
+            "suggested_sources": [],
         })
         seen.add(machine["id"])
     for machine in curated["machines"]:
         if machine["id"] in seen:
             raise ValueError(f"Duplicate machine id across sources: {machine['id']}")
+        game_url = machine.get("game_url")
+        suggestions = machine.get("suggested_sources")
+        if suggestions is None:
+            suggestions = [game_url] if game_url else []
         machines.append({
             "id": machine["id"],
             "title": machine["title"],
@@ -96,9 +116,11 @@ def all_machines(vpmu_snapshot: dict | None = None, stern_spike3: dict | None = 
             "source": curated.get("source", "Stern Pinball press releases"),
             "platform_status": machine["platform_status"],
             "release_date": machine["release_date"],
-            "game_url": machine.get("game_url"),
+            "game_url": game_url,
             "evidence": machine.get("evidence", []),
             "note": machine.get("note"),
+            "workspace_aliases": list(machine.get("workspace_aliases", [])),
+            "suggested_sources": list(suggestions),
         })
         seen.add(machine["id"])
     return machines

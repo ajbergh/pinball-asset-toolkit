@@ -86,8 +86,14 @@ SPIKE 3 provenance counts), `GET /api/machine?machine=<id>`, `POST /api/machine`
 approved hosts, network opt-in and optional year), `POST /api/run` (`discover`, `download`,
 `process`), `POST /api/rectify` (operator corners for one asset), `GET /api/image` and
 `GET /api/grid` (workspace-confined image bytes and a labelled coordinate grid). Per-machine
-working state lives in `cache/ui/<machine-id>.yaml`; workspaces are `output/<machine-id>`. Errors
-are returned as `{"error": "..."}` with 400/404/500 and shown in the page status panel.
+working state lives in `cache/ui/<machine-id>.yaml`; workspaces are `output/<machine-id>` or an
+aliased folder (`machine_workspace` prefers a `workspace_aliases` folder that already holds
+`metadata/assets.json`). `/api/machines` also returns per-machine `images`/`rectified` counts and
+`/api/machine` returns `suggested_sources`. The page filters the picker client-side, shows machine
+detail badges with quoted evidence, selects gallery cards for rectification, places corners by
+clicking the canvas grid (synced with the textarea) and uses toasts, `aria-live` regions and a
+`prefers-color-scheme` light/dark theme. Errors are returned as `{"error": "..."}` with
+400/404/500 and shown in the page status panel.
 
 ## Local MCP service (v1)
 
