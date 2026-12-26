@@ -30,13 +30,27 @@ they are recorded rather than interpreted so later thresholds can be re-applied 
 ## Rectification manifest (v1)
 
 `metadata/rectification.json` is written by `rectify`. Keys: `schema_version` (1), `machine.id`,
-`landmarks` (four operator corners in EXIF-normalised source pixels), `target_size`, `summary`
-(`assets`, `rectified`, `skipped`, `refused`) and `assets` sorted by `sha256` with `id`, `sha256` and
-`status`; rectified assets add `output`, `landmarks`, `target_size`, the 3x3 source-to-target
-`matrix` and `reprojection_error_px`, while refused or skipped assets add `reason`. Rectified pixels
-live in `rectified/`, separate from `originals/` (untouched input) and `processed/` (cropped working
-PNGs). Only manual landmarks are supported; there is no automatic boundary detection or confidence
-model yet.
+`mode` (`manual` or `auto`), `landmarks` (the shared operator quad, or null in auto mode),
+`target_size`, `summary` (`assets`, `rectified`, `skipped`, `refused`) and `assets` sorted by
+`sha256` with `id`, `sha256` and `status`; rectified assets add `output`, `landmarks`,
+`target_size`, the 3x3 source-to-target `matrix`, `reprojection_error_px` and `landmarks_source`
+(`operator` or `auto`), auto mode adds `confidence` and `detection_method`, `confidence_threshold`
+is recorded at the top level, and refused or skipped assets add `reason` (auto refusals also carry
+`landmarks_source` and `confidence`). Rectified pixels live in `rectified/`, separate from
+`originals/` (untouched input) and `processed/` (cropped working PNGs).
+
+## Automatic boundary proposals (v1)
+
+`detect.py` (OpenCV headless + numpy) proposes a playfield quadrilateral: resize to a 1024 px
+working side, bilateral filter + median-threshold Canny + dilate/close, `findContours`, convex
+4-point `approxPolyDP`, scoring by edge support (sampled perimeter within 2.5 px of an edge pixel),
+area fraction and side ratio, then corner refinement by `fitLine` on the supporting contour points.
+Corners are returned clockwise from the top-left-most in original pixel coordinates with a
+confidence in [0, 1] plus method, candidate count, area fraction, aspect ratio and edge support.
+`metadata/detection.json` (`detect` command) records per-asset `detected`/`uncertain` proposals
+with the threshold used; `rectify` with `auto: true` uses proposals at or above
+`confidence_threshold` and refuses the rest. The confidence is a heuristic score, not a calibrated
+probability.
 
 ## Component parts manifest (v1)
 

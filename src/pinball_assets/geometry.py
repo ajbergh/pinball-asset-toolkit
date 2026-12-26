@@ -1,8 +1,9 @@
-"""Manual landmark rectification: homography math and workspace application.
+"""Landmark rectification: homography math and workspace application.
 
-Only operator-supplied corner landmarks are used here. Automatic contour
-detection is not implemented, so images without a validated quad are exported
-unrectified and recorded as skipped or refused.
+Operator-supplied corner landmarks are the default. Automatic boundary proposals
+come from ``detect.py`` (OpenCV) and are only used when the caller opts into
+``auto: true`` with a confidence threshold; uncertain images stay unrectified
+and are recorded as skipped or refused.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from pinball_assets.core import sha256
+from pinball_assets.detect import DEFAULT_CONFIDENCE_THRESHOLD, detect_playfield
 
 RECTIFY_SCHEMA_VERSION = 1
 MIN_QUAD_AREA_FRACTION = 0.05
@@ -164,9 +166,19 @@ def _target_size(spec) -> list[int]:
 
 
 def rectify(folder: Path, spec: dict) -> dict:
-    """Apply an operator-supplied landmark quad to the selected asset(s)."""
-    corners = _normalise_corners(spec)
+    """Rectify with operator corners or auto-detected landmarks (``auto: true``)."""
+    auto = bool(spec.get("auto", False))
+    if auto and spec.get("corners") is not None:
+        raise ValueError("processing.rectify cannot combine auto detection with manual corners")
+    corners = None if auto else _normalise_corners(spec)
     target_size = _target_size(spec)
+    threshold = DEFAULT_CONFIDENCE_THRESHOLD
+    if auto:
+        raw = spec.get("confidence_threshold", DEFAULT_CONFIDENCE_THRESHOLD)
+        if (isinstance(raw, bool) or not isinstance(raw, (int, float))
+                or not 0.0 <= float(raw) <= 1.0):
+            raise ValueError("confidence_threshold must be a number between 0 and 1")
+        threshold = float(raw)
     selector = spec.get("asset")
     manifest = folder / "metadata" / "assets.json"
     assets = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else []
@@ -181,18 +193,36 @@ def rectify(folder: Path, spec: dict) -> dict:
         source = folder / asset["original"]
         if not source.is_file() or sha256(source) != asset["sha256"]:
             raise ValueError(f"Original missing or altered: {source}")
+        detection = None
         with Image.open(source) as image:
             image.seek(0)
             image = ImageOps.exif_transpose(image)
+            if auto:
+                detection = detect_playfield(image)
+                if detection["corners"] is None or detection["confidence"] < threshold:
+                    records.append({
+                        **record,
+                        "status": "refused",
+                        "reason": (f"auto detection confidence {detection['confidence']} "
+                                   f"below threshold {threshold}"),
+                        "landmarks_source": "auto",
+                        "confidence": detection["confidence"],
+                    })
+                    continue
+                corners = detection["corners"]
             try:
                 warped, matrix = rectify_image(image, corners, target_size)
             except ValueError as exc:
-                records.append({**record, "status": "refused", "reason": str(exc)})
+                refusal = {**record, "status": "refused", "reason": str(exc)}
+                if detection is not None:
+                    refusal["landmarks_source"] = "auto"
+                    refusal["confidence"] = detection["confidence"]
+                records.append(refusal)
                 continue
             error = max_reprojection_error(matrix, corners, target_rectangle(target_size))
             path = output_dir / f"{asset['id']}.png"
             warped.save(path, format="PNG")
-        records.append({
+        entry = {
             **record,
             "status": "rectified",
             "output": f"rectified/{path.name}",
@@ -200,21 +230,30 @@ def rectify(folder: Path, spec: dict) -> dict:
             "target_size": target_size,
             "matrix": [[round(value, 9) for value in row] for row in matrix],
             "reprojection_error_px": round(error, 9),
-        })
+            "landmarks_source": "auto" if auto else "operator",
+        }
+        if detection is not None:
+            entry["confidence"] = detection["confidence"]
+            entry["detection_method"] = detection["method"]
+        records.append(entry)
     summary = {
         "assets": len(records),
         "rectified": sum(1 for r in records if r["status"] == "rectified"),
         "skipped": sum(1 for r in records if r["status"] == "skipped"),
         "refused": sum(1 for r in records if r["status"] == "refused"),
     }
-    return {
+    result = {
         "schema_version": RECTIFY_SCHEMA_VERSION,
         "machine": {"id": folder.name},
-        "landmarks": corners,
+        "mode": "auto" if auto else "manual",
+        "landmarks": None if auto else corners,
         "target_size": target_size,
         "summary": summary,
         "assets": sorted(records, key=lambda item: item["sha256"]),
     }
+    if auto:
+        result["confidence_threshold"] = threshold
+    return result
 
 
 def write_rectification(folder: Path, result: dict) -> Path:

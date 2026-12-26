@@ -19,6 +19,7 @@ from pinball_assets.core import (
     workspace_path,
 )
 from pinball_assets.curation import acquisition_summary, curate
+from pinball_assets.detect import DEFAULT_CONFIDENCE_THRESHOLD, detect_workspace, write_detection
 from pinball_assets.discovery import write_discovery
 from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
@@ -55,8 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze", "rectify", "parts", "composite", "manifest", "browser",
-                            "overlays", "portfolio", "ui", "mcp", "info"]
+                            "analyze", "detect", "rectify", "parts", "composite", "manifest",
+                            "browser", "overlays", "portfolio", "ui", "mcp", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -73,6 +74,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8000, help="Loopback port for the ui command")
     parser.add_argument("--output-root", type=Path,
                         help="Workspace root for the portfolio command (default: output/)")
+    parser.add_argument("--threshold", type=float,
+                        help="Confidence threshold for the detect command (default 0.6)")
+    parser.add_argument("--asset", help="Asset id selector for the detect command")
     args = parser.parse_args(argv)
     if args.command == "ui":
         return _run_ui(args.port)
@@ -134,6 +138,14 @@ def main(argv: list[str] | None = None) -> int:
         rectification_path = write_rectification(folder, result)
         print(json.dumps(result["summary"], indent=2))
         print(f"Wrote {rectification_path}")
+        return 0
+    if args.command == "detect":
+        threshold = (DEFAULT_CONFIDENCE_THRESHOLD if args.threshold is None
+                     else args.threshold)
+        result = detect_workspace(folder, asset=args.asset, threshold=threshold)
+        detection_path = write_detection(folder, result)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {detection_path}")
         return 0
     if args.command == "parts":
         spec = config.get("components")

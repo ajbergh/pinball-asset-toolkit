@@ -10,7 +10,12 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [{name = "Pinball Asset Toolkit contributors"}]
-dependencies = ["Pillow>=10,<13", "PyYAML>=6,<7"]
+dependencies = [
+    "Pillow>=10,<13",
+    "PyYAML>=6,<7",
+    "numpy>=1.26,<3",
+    "opencv-python-headless>=4.10,<6",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.9,<1", "pytest-cov>=6,<8", "build>=1,<2", "twine>=6,<7"]
