@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), and schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, an offline browser, the MCP service and VPX geometry remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), and a self-contained offline asset browser (Phase 9). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, the MCP service, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -108,6 +108,14 @@ Rules: layers are applied in declaration order and the earlier layer wins where 
 Normalized space is `[0, 1]` with a top-left origin and is defined as fractions of the operator-supplied target size. `dimensions_verified` is therefore always `false` with an explicit note: no physical playfield dimension is measured or assumed. Placements whose asset has no rectification transform are kept with `normalized_polygon: null` and an `unmapped_reason`.
 
 Schema validation is performed by a small dependency-free validator in `manifests.py` covering the subset of JSON Schema used by these two documents (type, required, properties, additionalProperties, items, enum, const, bounds, lengths). Outstanding: a VPX-MCP consumer fixture, physical playfield dimension verification, and overlay previews.
+
+## Offline asset browser (Phase 9)
+
+`pinball-assets browser --config <config>` writes `browser/index.html`, thumbnails under `browser/thumbs/` and `metadata/browser.json`. The page is fully self-contained: inline CSS and inline JS, no external fonts, scripts or URLs, and every `src`/`href` is a relative path inside the workspace, so it works after extracting the packaged ZIP.
+
+Each asset card shows processed and original thumbnails, links to the original, processed, rectified and part files, dimensions, edition, licence, source hosts, source count, sharpness, clipping and cluster membership. Filters cover free-text search, edition, source host and "representatives only". Cards and the header carry a `licence unknown - redistribution not approved` warning whenever the recorded licence is unknown, and the dashboard summarises asset, cluster, representative and sharpness counts plus composite coverage, missing and overlap pixels (or "no composite built").
+
+Every `src`/`href` is verified during the build: links must stay inside the workspace and resolve to existing files, and any external URL is reported, so a broken or unsafe reference fails the command instead of shipping a broken page. `verify_links` can be run independently to re-check a page. `metadata/browser.json` records card and link counts.
 
 ## Responsible acquisition
 

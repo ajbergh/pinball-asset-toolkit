@@ -46,6 +46,12 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 8 implementation note:** `manifests.py`, the `manifest` command and `schemas/*.v1.schema.json` implement the versioned interchange files with a dependency-free schema validator and normalized placements derived from the rectification transforms. Overlay previews and verified playfield dimensions remain open.
 
+## PR 9 — Offline asset browser and packaging
+
+> Ship an offline, self-contained gallery that works from the extracted ZIP: inline assets only, filters, original-vs-derived comparison, licence warnings, quality dashboard and coverage report. Fail the build on any broken or out-of-workspace link.
+
+**Phase 9 implementation note:** `browser.py` and the `browser` command generate `browser/index.html`, thumbnails and `metadata/browser.json`, with `verify_links` enforcing workspace-relative, existing links only. Separate contact-sheet files and multi-machine views remain open.
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.
