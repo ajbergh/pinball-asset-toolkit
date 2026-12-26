@@ -29,6 +29,8 @@ Implement manufacturer + machine + edition schemas, name aliases, verifiable var
 
 Add opt-in HTTP fetching with per-domain rate limiting, robots/terms-aware adapters, retry/backoff, request limits, caching, resumable downloads when supported, content-type validation, license/status metadata and source attribution. Never bypass authentication, paywalls or technical controls. **Acceptance:** fixture-server integration tests; duplicate source records retained; unchanged source-byte checksums.
 
+**Phase 2 checkpoint:** opt-in HTTPS transport, robots checks, bounded responses, no redirects, live seed HTML discovery, image validation and SHA-256 acquisition records, and local import implemented. Bounded transient retries, verified URL cache reuse, responsive width ranking and primary manifest URL provenance added. Manual curation, acquisition summary and progressive download batches added. Validated approved-host redirects and final URL provenance added. Official Stern edition pages and distributor seed verified through public search; binary acquisition acceptance, byte-range resume and DNS pinning remain outstanding. CI pending.
+
 ## Phase 3 — Image QA and perceptual deduplication (P0)
 
 EXIF normalization, perceptual hash/dHash, visual near-duplicate clustering, sharpness and blur scoring, resolution and occlusion heuristics, source selection preserving multiple angles. **Acceptance:** benchmark gallery with labels; demonstrably retained unique angles and selected higher-resolution duplicates.

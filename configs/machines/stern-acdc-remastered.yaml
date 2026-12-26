@@ -13,10 +13,22 @@ processing:
   crop: null
 source_policy:
   allow_network_downloads: false
+  approved_hosts:
+    - www.sternpinball.com
+    - pinside.com
+    - tiltamusements.com
   preserve_originals: true
   redistribution_permission: unknown
 discovery:
   seeds:
+    - url: https://www.sternpinball.com/game/ac-dc-remastered/
+      priority: 10
+    - url: https://tiltamusements.com/ac-dc-remastered/
+      priority: 25
+    - url: https://pinball-universe.de/mediafiles/pdf/stern-pinball/ac-dc-remastered/acdc-remastered-premium-flyer.pdf
+      kind: document
+      edition: Premium
+      priority: 30
     - url: https://www.sternpinball.com/game/ac-dc-remastered/premium/
       edition: Premium
       priority: 10
