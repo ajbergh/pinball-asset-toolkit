@@ -26,7 +26,7 @@ from pinball_assets.ui import (
     default_state_dir,
     list_outputs,
     load_machine_state,
-    workspace_dir,
+    machine_workspace,
 )
 
 PROTOCOL_VERSION = "2025-06-18"
@@ -267,7 +267,7 @@ class McpService:
         return machine
 
     def _folder(self, machine: dict) -> Path:
-        return workspace_dir(self.output_root, machine["id"])
+        return machine_workspace(self.output_root, machine)
 
     def _limit(self, arguments: dict) -> int:
         raw = arguments.get("limit", DEFAULT_LIMIT)
@@ -311,7 +311,7 @@ class McpService:
         config = load_machine_state(self.state_dir, machine)
         return {
             "machine": self._machine_summary(machine),
-            "workspace": f"output/{machine['id']}",
+            "workspace": f"output/{folder.name}",
             "images": len(outputs),
             "rectified": sum(1 for entry in outputs if entry.get("rectified")),
             "stages": {name: (metadata / filename).is_file()
@@ -322,10 +322,11 @@ class McpService:
     def _tool_list_assets(self, arguments: dict) -> dict:
         machine = self._machine(arguments)
         limit = self._limit(arguments)
-        outputs = list_outputs(self._folder(machine))
+        folder = self._folder(machine)
+        outputs = list_outputs(folder)
         return {
             "machine": machine["id"],
-            "workspace": f"output/{machine['id']}",
+            "workspace": f"output/{folder.name}",
             "total": len(outputs),
             "assets": outputs[:limit],
         }

@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 import pytest
 from PIL import Image
 
+from pinball_assets.core import ingest
 from pinball_assets.machines import all_machines, load_stern_spike3
 from pinball_assets.ui import (
     config_view,
@@ -17,6 +18,7 @@ from pinball_assets.ui import (
     grid_overlay,
     list_outputs,
     load_machine_state,
+    machine_workspace,
     page_html,
     rectify_asset,
     run_job,
@@ -205,14 +207,19 @@ def test_grid_overlay_and_path_safety(tmp_path):
 
 def test_page_is_self_contained():
     html = page_html()
-    for needle in ('id="machine"', 'id="urls"', 'id="hosts"', 'id="allow"', 'id="log"',
-                   'id="gallery"', 'id="rect-asset"', "/api/machines", "/api/run",
-                   "/api/rectify", "Process &amp; analyze"):
+    for needle in ('id="machine"', 'id="machine-filter"', 'id="machine-details"',
+                   'id="suggestions"', 'id="machine-count"', 'id="workspace-summary"',
+                   'id="urls"', 'id="hosts"', 'id="allow"', 'id="log"', 'id="gallery"',
+                   'id="gallery-hint"', 'id="rect-asset"', 'id="rectify-hint"',
+                   'id="clear-corners"', 'id="toasts"', '<canvas id="grid"',
+                   "/api/machines", "/api/run", "/api/rectify", "Process &amp; analyze"):
         assert needle in html
     assert 'src="http' not in html
     assert 'href="http' not in html
     assert html.count("<script") == 1
     assert html.count("<style") == 1
+    assert "prefers-color-scheme" in html
+    assert "aria-live" in html
 
 
 def test_list_outputs_on_missing_workspace(tmp_path):
@@ -262,9 +269,12 @@ def test_ui_server_serves_page_and_machine_list(ui_server):
     by_id = {machine["id"]: machine for machine in data["machines"]}
     assert "godzilla" in by_id
     assert by_id["godzilla"]["platform"] == "SPIKE 2"
+    assert by_id["godzilla"]["images"] == 0
+    assert by_id["godzilla"]["rectified"] == 0
     assert by_id["ac-dc-remastered"]["platform"] == "SPIKE 3"
     assert by_id["ac-dc-remastered"]["platform_status"] == "confirmed"
     assert by_id["ac-dc-remastered"]["entries"] == 0
+    assert by_id["ac-dc-remastered"]["images"] == 0
     assert by_id["fallout"]["platform_status"] == "unconfirmed"
     assert data["stern_spike3"]["confirmed"] == 4
     assert data["stern_spike3"]["unconfirmed"] == 2
@@ -291,6 +301,10 @@ def test_ui_server_serves_stern_spike3_machines(ui_server):
     assert machine["entries"] == []
     assert machine["evidence"]
     assert "SPIKE 3" in machine["evidence"][0]["quote"]
+    assert machine["suggested_sources"] == [
+        "https://www.sternpinball.com/game/ac-dc-remastered/",
+        "https://tiltamusements.com/ac-dc-remastered/",
+    ]
     assert payload["workspace"] == "output/ac-dc-remastered"
 
     status, payload = url_json(ui_server + "/api/machine?machine=fallout")
@@ -298,6 +312,11 @@ def test_ui_server_serves_stern_spike3_machines(ui_server):
     assert payload["machine"]["platform_status"] == "unconfirmed"
     assert payload["machine"]["evidence"] == []
     assert payload["machine"]["note"]
+    assert payload["machine"]["suggested_sources"] == ["https://www.sternpinball.com/game/fallout/"]
+
+    status, payload = url_json(ui_server + "/api/machine?machine=godzilla")
+    assert status == 200
+    assert payload["machine"]["suggested_sources"] == []
 
     status, saved = url_json(ui_server + "/api/machine", {
         "machine": "pokemon", "search_urls": "https://example.org/pokemon\n",
@@ -305,6 +324,7 @@ def test_ui_server_serves_stern_spike3_machines(ui_server):
     assert status == 200
     assert saved["config"]["search_urls"] == ["https://example.org/pokemon"]
     assert saved["machine"]["title"] == "Pokémon"
+    assert saved["machine"]["suggested_sources"] == ["https://www.sternpinball.com/game/pokemon/"]
     assert saved["workspace"] == "output/pokemon"
 
 
@@ -331,6 +351,10 @@ def test_ui_server_save_run_errors_and_images(ui_server):
     assert downloaded["ok"] is True
     outputs = downloaded["outputs"]
     assert len(outputs) == 1
+    status, machines = url_json(ui_server + "/api/machines")
+    assert status == 200
+    listed = {machine["id"]: machine for machine in machines["machines"]}
+    assert listed["godzilla"]["images"] == 1
 
     with urlopen(ui_server + "/api/image?machine=godzilla&path="
                  + outputs[0]["processed"], timeout=10) as response:
@@ -368,3 +392,44 @@ def test_ui_server_save_run_errors_and_images(ui_server):
 
     status, payload = url_json(ui_server + "/api/unknown", {"machine": "godzilla"})
     assert status == 404
+
+
+def test_machine_workspace_follows_alias_when_alias_has_assets(tmp_path):
+    machine = {"id": "ac-dc-remastered", "workspace_aliases": ["stern-acdc-remastered"]}
+    assert machine_workspace(tmp_path, machine) == tmp_path / "ac-dc-remastered"
+    alias = tmp_path / "stern-acdc-remastered" / "metadata"
+    alias.mkdir(parents=True)
+    (alias / "assets.json").write_text("[]", encoding="utf-8")
+    assert machine_workspace(tmp_path, machine) == tmp_path / "stern-acdc-remastered"
+    primary = tmp_path / "ac-dc-remastered" / "metadata"
+    primary.mkdir(parents=True)
+    (primary / "assets.json").write_text("[]", encoding="utf-8")
+    assert machine_workspace(tmp_path, machine) == tmp_path / "ac-dc-remastered"
+
+
+def test_ui_server_uses_workspace_alias_for_acdc_remastered(tmp_path, loopback_sockets):
+    output_root = tmp_path / "output"
+    source = tmp_path / "samples"
+    source.mkdir()
+    Image.new("RGB", (40, 30), "blue").save(source / "a.png")
+    assert ingest(output_root / "stern-acdc-remastered", source) == 1
+    server = create_server(state_dir=tmp_path / "state", output_root=output_root, port=0,
+                           client_factory=lambda config: FakeClient())
+    thread = threading.Thread(target=server.serve_forever,
+                              kwargs={"poll_interval": 0.05}, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        status, payload = url_json(base + "/api/machine?machine=ac-dc-remastered")
+        assert status == 200
+        assert payload["workspace"] == "output/stern-acdc-remastered"
+        assert len(payload["outputs"]) == 1
+        status, data = url_json(base + "/api/machines")
+        by_id = {machine["id"]: machine for machine in data["machines"]}
+        assert by_id["ac-dc-remastered"]["images"] == 1
+        assert by_id["ac-dc-remastered"]["rectified"] == 0
+        assert by_id["godzilla"]["images"] == 0
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
