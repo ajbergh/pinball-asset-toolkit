@@ -40,6 +40,7 @@ STAGE_FILES = {
     "acquisition": "acquisition.json",
     "assets": "assets.json",
     "quality": "quality.json",
+    "detection": "detection.json",
     "rectification": "rectification.json",
     "parts": "parts.json",
     "composite": "composite.json",

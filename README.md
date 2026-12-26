@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces and a multi-machine portfolio/qualification view (Phase 12 start). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, VPX-MCP interoperability and multi-machine qualification with real photographs remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), perspective rectification with manual landmarks and automatic OpenCV boundary proposals (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces and a multi-machine portfolio/qualification view (Phase 12 start). Automatic component segmentation, multi-photo feature matching, video/document research, VPX-MCP interoperability and multi-machine qualification with real photographs remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -24,7 +24,7 @@ Image ingestion accepts JPEG, PNG, TIFF, WEBP, BMP, and GIF (first frame) throug
 
 ## Pipeline and commands
 
-`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `info` reports resolved resource/working roots and bundled resources (useful for a built exe). `rectify` and `parts` are operator-driven steps described below.
+`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `info` reports resolved resource/working roots and bundled resources (useful for a built exe). `detect` proposes playfield boundaries and `rectify` warps the selected quad (operator landmarks or auto proposals); `parts` and `composite` are operator-driven steps described below.
 
 Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; downloads and third-party images are ignored by Git. Consult [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -39,9 +39,9 @@ Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; do
 
 Scores are deterministic heuristics validated only against the labelled synthetic gallery in `tests/test_quality.py` (four captures of one view plus two distinct views). Thresholds are unvalidated defaults for real photographs, and distinct clusters are treated as distinct views rather than proven angles. Every original is re-verified by SHA-256 before measurement and originals are never modified.
 
-## Manual landmark rectification (Phase 4)
+## Perspective rectification (Phase 4: manual landmarks and automatic proposals)
 
-Rectification is driven by operator-supplied landmarks only; automatic contour detection is not implemented. Declare the quad in the machine config (coordinates in EXIF-normalised source pixels, any winding order, convex and at least 5% of the image area) and supply the target size explicitly - no playfield dimension is assumed:
+Rectification takes either operator-supplied corner landmarks or automatic boundary proposals from OpenCV. Declare the quad in the machine config (coordinates in EXIF-normalised source pixels, any winding order, convex and at least 5% of the image area) and supply the target size explicitly - no playfield dimension is assumed:
 
 ```yaml
 processing:
@@ -51,9 +51,23 @@ processing:
     target_size: [400, 500]
 ```
 
+**Automatic boundary proposals.** Set `auto: true` instead of `corners` (and optionally `confidence_threshold`, default 0.6):
+
+```yaml
+processing:
+  rectify:
+    auto: true
+    confidence_threshold: 0.65
+    target_size: [400, 500]
+```
+
+`detect.py` resizes the image to a 1024 px working side, builds an edge map (bilateral filter, median-threshold Canny, dilation and closing), finds contours, approximates convex 4-point polygons, scores candidates by edge support (share of sampled perimeter within 2.5 px of an edge pixel), area fraction and side ratio, refines corners by fitting lines to the supporting contour points, and returns corners in original pixel coordinates ordered clockwise from the top-left-most corner plus a confidence in [0, 1]. `pinball-assets detect --config <config> [--threshold 0.6] [--asset <id>]` records proposals for every original in `metadata/detection.json` (`detected` / `uncertain` per asset with corners, confidence, method, area fraction, aspect ratio and edge support) without rectifying anything. In `rectify` auto mode, assets below the threshold stay unrectified and are recorded as `refused` with the confidence and reason; rectified records carry `landmarks_source: "auto"`, `confidence` and `detection_method`, and manual mode records `landmarks_source: "operator"` with top-level `mode: "manual"` (`mode: "auto"` and `confidence_threshold` for auto).
+
+**Dependency decision.** Automatic detection uses `opencv-python-headless` (with `numpy`, which it pulls in) rather than numpy alone: the tasks need Canny/contour/`approxPolyDP`/line-fit primitives here and ORB/SIFT feature matching with RANSAC homography for the later Phase 5-6 work, all provided by OpenCV as tested C++ code. The headless wheel has no GUI/Qt dependency, ships an abi3 wheel that installs on Python 3.14, and both licences (Apache-2.0 OpenCV, BSD numpy) fit this MIT project. Cost: ~157 MB installed and the PyInstaller exe grows from ~17 MB to ~74 MB.
+
 `pinball-assets rectify --config <config>` then writes `rectified/<asset-id>.png` per rectified asset and `metadata/rectification.json` with the source landmarks, target size, 3x3 source-to-target matrix, reprojection residual and a per-asset status (`rectified`, `refused` with a reason, or `skipped` when another asset was selected). Assets that are not selected or whose quad fails validation stay unrectified: originals remain in `originals/`, working PNGs in `processed/`, and rectified output in `rectified/`. Originals are re-verified by SHA-256 and never modified.
 
-The landmark fixture in `tests/test_geometry.py` rectifies a synthetic tilted quad with four interior fiducials; measured worst-case fiducial error after warping is 0.26 px with a reprojection residual of 1.2e-13 px. This is a synthetic geometric check, not evidence of accuracy on real photographs, and the target size is an operator choice rather than a measured playfield specification.
+The landmark fixture in `tests/test_geometry.py` rectifies a synthetic tilted quad with four interior fiducials; measured worst-case fiducial error after warping is 0.26 px with a reprojection residual of 1.2e-13 px. Automatic proposals are measured in `tests/test_detect.py`: a tilted 640x480 playfield scene is detected with confidence 1.0 and edge support 1.0, every corner within 3 px of the drawn quad; a 2.5x scaled 1600x1200 version maps back within 6 px; solid, gradient/circle and noise images yield no confident candidate and are refused in auto mode. These are synthetic checks - accuracy on real photographs is not measured yet and the confidence threshold is a default, not a calibrated probability.
 
 ## Component regions from manual annotations (Phase 5)
 
@@ -191,7 +205,7 @@ pwsh -File scripts\start-ui.ps1            # serves the UI at http://127.0.0.1:8
 pwsh -File scripts\start-ui.ps1 -FromExe   # same, using the built dist\pinball-assets.exe
 ```
 
-`build-exe.ps1` creates `.venv` when missing (override with `-Python`/`-Venv`), installs the package with the `exe` extra (`pyinstaller`), bundles `schemas/` and `data/` into a single-file console executable under `dist/` and smoke-tests it: `--help` plus `info`, asserting the frozen flag, the bundled VPMU snapshot and the schemas. Use `-Clean` to wipe previous PyInstaller work files and `-SkipInstall` to reuse an existing environment.
+`build-exe.ps1` creates `.venv` when missing (override with `-Python`/`-Venv`), installs the package with the `exe` extra (`pyinstaller`), bundles `schemas/`, `data/`, OpenCV and numpy into a single-file console executable under `dist/` (~74 MB, up from ~17 MB before OpenCV) and smoke-tests it: `--help` plus `info`, asserting the frozen flag, the bundled VPMU snapshot and the schemas. Use `-Clean` to wipe previous PyInstaller work files and `-SkipInstall` to reuse an existing environment.
 
 `start-ui.ps1` prefers `dist\pinball-assets.exe` when `-FromExe` is passed, otherwise `.venv\Scripts\pinball-assets.exe`, otherwise `.venv\Scripts\python.exe -m pinball_assets`; `-Port` changes the loopback port (default 8000) and `-OpenBrowser` opens the page once the server starts. Ctrl+C stops it.
 
