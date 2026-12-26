@@ -77,6 +77,17 @@ records `schema_version`, `machine.id`, `page`, `cards` and the link check resul
 `broken`, `external`). The build fails when any `src`/`href` escapes the workspace, is missing or is
 external, so the page stays valid after the ZIP is extracted elsewhere.
 
+## Local UI service (v1)
+
+`pinball-assets ui` runs a loopback-only `ThreadingHTTPServer` (`127.0.0.1`; other bind hosts are
+refused) serving one self-contained page. Endpoints: `GET /`, `GET /api/machines` (bundled VPMU
+snapshot), `GET /api/machine?machine=<id>`, `POST /api/machine` (validate and save search URLs,
+approved hosts, network opt-in and optional year), `POST /api/run` (`discover`, `download`,
+`process`), `POST /api/rectify` (operator corners for one asset), `GET /api/image` and
+`GET /api/grid` (workspace-confined image bytes and a labelled coordinate grid). Per-machine
+working state lives in `cache/ui/<machine-id>.yaml`; workspaces are `output/<machine-id>`. Errors
+are returned as `{"error": "..."}` with 400/404/500 and shown in the page status panel.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.

@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), and a self-contained offline asset browser (Phase 9). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, the MCP service, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list with editable search URLs, gallery and rectify helper. Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, the MCP service, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -116,6 +116,19 @@ Schema validation is performed by a small dependency-free validator in `manifest
 Each asset card shows processed and original thumbnails, links to the original, processed, rectified and part files, dimensions, edition, licence, source hosts, source count, sharpness, clipping and cluster membership. Filters cover free-text search, edition, source host and "representatives only". Cards and the header carry a `licence unknown - redistribution not approved` warning whenever the recorded licence is unknown, and the dashboard summarises asset, cluster, representative and sharpness counts plus composite coverage, missing and overlap pixels (or "no composite built").
 
 Every `src`/`href` is verified during the build: links must stay inside the workspace and resolve to existing files, and any external URL is reported, so a broken or unsafe reference fails the command instead of shipping a broken page. `verify_links` can be run independently to re-check a page. `metadata/browser.json` records card and link counts.
+
+## Local UI (VPMU machine picker)
+
+`pinball-assets ui --port 8000` starts a loopback-only (`127.0.0.1`) web UI and prints its URL. It is a small front end over the same pipeline:
+
+- **Machine dropdown** - every machine in the bundled VPMU snapshot (50 machines, 103 ROM sets across Stern SPIKE 2, Chicago Gaming, Pedretti Gaming, Spooky Pinball, American Pinball and Dutch Pinball), grouped by manufacturer. The snapshot is factual metadata parsed from the VPMU README (`data/vpmu-machines.json`, with source URL, SHA-256 and date) and refreshed with `python tools/update_vpmu_machines.py`. No ROMs or VPMU code are included.
+- **Editable search URLs and approved hosts** - per-machine working state is stored in `cache/ui/<machine-id>.yaml` (Git-ignored) and the workspace is `output/<machine-id>`. Page URLs are scanned for image links; URLs ending in an image suffix become image candidates directly. Invalid URLs, host names and years are rejected with a message in the status panel.
+- **Network opt-in** - live requests stay disabled until the checkbox is ticked and saved; when enabled they still go through `PublicClient` (approved hosts only, robots.txt, crawl delay, retries, resume).
+- **Buttons** - Save, Discover images, Download (with limit), Process & analyze. The status panel lists summaries, per-URL records and every error in red.
+- **Collected images gallery** - thumbnails of the workspace's processed/rectified images with dimensions, source host, sharpness and badges (rectified, representative, licence unknown).
+- **Rectify helper** - pick an asset to see a labelled coordinate grid, enter four corners as `x,y` lines plus a target size, and the result (or the refusal reason) is shown immediately.
+
+The server exposes only `/`, `/api/machines`, `/api/machine`, `/api/run`, `/api/rectify`, `/api/image` and `/api/grid`; image paths are confined to the selected workspace and paths that escape it are rejected.
 
 ## Responsible acquisition
 
