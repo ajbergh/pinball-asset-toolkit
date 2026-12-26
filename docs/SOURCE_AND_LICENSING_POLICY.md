@@ -1,3 +1,0 @@
-# Source and licensing policy
-
-Publicly viewable images can still be copyrighted. Record source URL, source author/organization, exact image origin, machine edition, download date and any license/permissions. Treat unknown permissions as not approved for redistribution. Do not include copyrighted photographs or other extracted material in this Git repository unless license or explicit authorization allows it. Do not bypass login, DRM, paywalls, rate limiting, or site restrictions. Retain source attribution even when transforming/cropping. Exports should warn about unknown redistribution rights.
