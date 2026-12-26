@@ -75,15 +75,23 @@ otherwise the lowest-SHA-256 asset; RANSAC runs with a fixed seed so repeated ru
 (`exported` or `rejected`) and `output`. Crops live under `parts/<asset-id>/` and are always derived
 from an ingested or rectified asset - never synthesised.
 
-## Composite manifest (v1)
+## Composite manifest (v2)
 
-`metadata/composite.json` is written by `composite`. Keys: `schema_version` (1), `machine.id`,
-`canvas` (`[width, height]`), `summary` (`layers`, `covered_pixels`, `missing_pixels`,
-`coverage_fraction`, `overlap_pixels`, `clipped_layers`), `missing_bbox` (or null), `layers` in
-declaration order (`index`, `asset`, `source`, `offset`, `crop`, `masked`, `placed_pixels`,
-`overlapped_pixels`, `clipped`) and `outputs` (`composite`, `provenance`, `missing`). Layers are
-placed by declared offsets only; the earlier layer wins an overlap, uncovered pixels stay
-transparent, and no pixel is ever synthesised.
+`metadata/composite.json` is written by `composite`. Keys: `schema_version` (2), `machine.id`,
+`canvas` (`[width, height]`), `auto_align` (null, or `reference`, `width`, `height`,
+`aligned_layers`, `ignored_pairs` when layers were generated from `metadata/alignment.json`),
+`summary` (`layers`, `covered_pixels`, `missing_pixels`, `coverage_fraction`, `overlap_pixels`,
+`clipped_layers`, `normalized_layers`, `excluded_pixels`, `excluded_filled_pixels`,
+`excluded_unfilled_pixels`), `missing_bbox` (or null), `layers` in declaration order (`index`,
+`asset`, `source`, `offset`, `crop`, `masked`, `excluded`, `excluded_pixels`,
+`excluded_filled_pixels`, `normalization`, `placed_pixels`, `overlapped_pixels`, `clipped`) and
+`outputs` (`composite`, `provenance`, `missing`). Layer `source` is `original`, `rectified`,
+`processed` or `aligned` (`aligned/<asset-id>.png`, alpha channel as inclusion mask). `exclude`
+occlusion polygons are removed from placement and coverage and may only be filled by a later real
+layer; `normalization` is null or `{mode: "overlap-match", pixels, gain, offset}` (per-channel
+gain/offset fitted to the already-covered overlap, gain clamped to [0.2, 5.0], at least 64 overlap
+pixels). Layers are placed by declared offsets or generated from the alignment transforms; the
+earlier layer wins an overlap, uncovered pixels stay transparent, and no pixel is ever synthesised.
 
 ## Interchange manifests and schemas (v1)
 
