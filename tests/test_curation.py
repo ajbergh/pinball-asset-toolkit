@@ -47,6 +47,10 @@ def test_summary_reports_unapproved_hosts(tmp_path):
     assert summary["unapproved_images"] == 1
     assert summary["unapproved_hosts"] == ["cdn.example.net"]
     assert summary["statuses"] == {"pending": 2}
+    assert summary["coverage"]["candidates"] == 2
+    assert summary["coverage"]["by_kind"] == {"image": 2}
+    assert summary["coverage"]["hosts"] == 2
+    assert summary["coverage"]["without_sources"] == 2
 
 
 def test_summary_separates_failures_of_excluded_candidates(tmp_path):

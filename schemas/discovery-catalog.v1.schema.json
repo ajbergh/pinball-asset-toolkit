@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ajbergh/pinball-asset-toolkit/schemas/discovery-catalog.v1.schema.json",
+  "title": "Pinball Asset Toolkit discovery catalog v1",
+  "description": "Candidate image, document and page URLs discovered from curated seeds and saved or live public HTML, with per-candidate provenance and operator curation state. Candidates are leads only: permission stays 'unknown' unless an operator records otherwise, and nothing here grants redistribution rights.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "machine", "candidates"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "machine": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "manufacturer": {"type": "string"},
+        "year": {"type": "integer", "minimum": 1900, "maximum": 2100},
+        "editions": {"type": "array", "items": {"type": "string"}},
+        "aliases": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "kind"],
+        "properties": {
+          "url": {"type": "string", "minLength": 1},
+          "kind": {"type": "string", "enum": ["image", "document", "page"]},
+          "permission": {"type": "string", "minLength": 1},
+          "excluded": {"type": "boolean"},
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["page_url", "edition", "evidence", "priority", "observed_at"],
+              "properties": {
+                "page_url": {"type": "string", "minLength": 1},
+                "edition": {"type": "string", "minLength": 1},
+                "evidence": {"type": "string", "minLength": 1},
+                "priority": {"type": "integer", "minimum": 0},
+                "observed_at": {"type": "string", "minLength": 1},
+                "requested_page_url": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

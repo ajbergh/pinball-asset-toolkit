@@ -69,13 +69,27 @@ rectified asset and normalized placements with `uncertainty`. Validation uses th
 subset validator in `manifests.py`; the schemas remain the documented contract for external
 consumers such as VPX-MCP.
 
+The discovery catalog (`metadata/discovery.json`) is validated on write against
+`schemas/discovery-catalog.v1.schema.json` (schema_version const 1, machine id, candidates with
+`url`/`kind`/optional `permission`/`excluded`/`sources`, source provenance fields `page_url`,
+`edition`, `evidence`, `priority`, `observed_at` and optional `requested_page_url`).
+`catalog_coverage` summarises candidates, kinds, permissions, hosts, source pages, exclusions and
+candidates without sources, and `acquisition-report` includes it.
+
+`pinball-assets overlays` renders `overlays/<asset-id>.png` for each rectified asset: the
+rectified image with the mapped normalized placements outlined per part category and labelled,
+plus `metadata/overlays.json` (`overlays`, `summary`: overlays/mapped/unmapped). Unmapped
+placements are counted only; source assets are never modified and stale overlay PNGs are removed.
+
 ## Offline browser output (v1)
 
 `browser/index.html` is self-contained: inline CSS and JS, no external URLs, thumbnails in
-`browser/thumbs/` and links to workspace files relative to the page. `metadata/browser.json`
-records `schema_version`, `machine.id`, `page`, `cards` and the link check result (`checked`,
-`broken`, `external`). The build fails when any `src`/`href` escapes the workspace, is missing or is
-external, so the page stays valid after the ZIP is extracted elsewhere.
+`browser/thumbs/` and links to workspace files relative to the page. Contact sheets are separate
+files under `browser/contact-sheets/sheet-NN.jpg` (12 labelled thumbnails per sheet, 4 columns),
+linked from the page. `metadata/browser.json` records `schema_version`, `machine.id`, `page`,
+`cards`, `contact_sheets` and the link check result (`checked`, `broken`, `external`). The build
+fails when any `src`/`href` escapes the workspace, is missing or is external, so the page stays
+valid after the ZIP is extracted elsewhere.
 
 ## Local UI service (v1)
 
