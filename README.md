@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** Phase 0 scaffold and a working **local** acquisition, image inventory, deduplication, cropping, and archive CLI. Automated web discovery, computer-vision perspective correction, and VPX geometry generation are roadmap work, not implemented.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), and an offline perceptual QA / near-duplicate pass (Phase 3). Computer-vision perspective correction, component segmentation, compositing, and VPX geometry generation are roadmap work, not implemented.
 
 ## Quick start (Python 3.11+)
 
@@ -24,9 +24,20 @@ Image ingestion accepts JPEG, PNG, TIFF, WEBP, BMP, and GIF (first frame) throug
 
 ## Pipeline and commands
 
-`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory.
+`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`).
 
 Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; downloads and third-party images are ignored by Git. Consult [ROADMAP.md](ROADMAP.md), [AGENTS.md](AGENTS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Image QA and near-duplicate clustering (Phase 3)
+
+`pinball-assets analyze --config <config>` (also run by `run`) measures every ingested original and writes `metadata/quality.json`:
+
+- `dhash` - 64-bit difference hash of a 9x8 greyscale thumbnail.
+- `sharpness` - variance of a Laplacian response after resizing the greyscale image to a 512 px long side, so scores are comparable across resolutions; lower means blurrier.
+- `dark_clip_fraction`, `bright_clip_fraction` - share of near-black and near-white pixels. This is an exposure heuristic, not occlusion detection.
+- `cluster`, `duplicate_count`, `representative` - near-duplicates join a cluster when their hashes are within Hamming distance 6 of the cluster's first member; the representative is the sharpest member, then the largest, then the least clipped, then lowest SHA-256 for determinism.
+
+Scores are deterministic heuristics validated only against the labelled synthetic gallery in `tests/test_quality.py` (four captures of one view plus two distinct views). Thresholds are unvalidated defaults for real photographs, and distinct clusters are treated as distinct views rather than proven angles. Every original is re-verified by SHA-256 before measurement and originals are never modified.
 
 ## Responsible acquisition
 

@@ -35,6 +35,8 @@ Add opt-in HTTP fetching with per-domain rate limiting, robots/terms-aware adapt
 
 EXIF normalization, perceptual hash/dHash, visual near-duplicate clustering, sharpness and blur scoring, resolution and occlusion heuristics, source selection preserving multiple angles. **Acceptance:** benchmark gallery with labels; demonstrably retained unique angles and selected higher-resolution duplicates.
 
+**Phase 3 checkpoint:** `pinball-assets analyze` writes `metadata/quality.json` with a 64-bit difference hash, Laplacian-variance sharpness measured on a 512 px grey image, near-black/near-white clipping fractions, near-duplicate clustering at Hamming distance <= 6 and one representative per cluster ranked by sharpness, then pixel count, then clipping. EXIF normalisation was already applied by `process`. Benchmark: the labelled synthetic gallery in `tests/test_quality.py` (full-size capture, half-size resize, Gaussian blur and JPEG recompression of one view plus two distinct views) yields three clusters, selects the full-size capture as representative and keeps both distinct views separate; measured hash distances are 0 for the duplicate captures and 31-33 between distinct views. Outstanding: no labelled real-photo benchmark, thresholds are unvalidated defaults for photographs, and occlusion heuristics are not implemented (clipping fractions are exposure metrics only).
+
 ## Phase 4 — Playfield boundary detection / perspective (P0)
 
 Manual polygon/landmark overrides first, followed by CV contour and homography tools with confidence thresholds. Export cropped, rectified and unmodified images separately. **Acceptance:** known-corner fixture produces bounded geometric error; uncertain images stay unrectified; transformation matrices and landmarks recorded.

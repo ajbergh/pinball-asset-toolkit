@@ -18,6 +18,15 @@ The first implementation deliberately does not pretend to detect boundaries, ide
 
 **Do not assume this exploratory v0 schema is the final VPX-MCP interchange format.** Phase 8 introduces versioned JSON schemas for that purpose.
 
+## Quality manifest (v1)
+
+`metadata/quality.json` is written by `analyze` (and `run`). Keys: `schema_version` (1), `machine.id`,
+`threshold`, `summary` (`assets`, `clusters`, `near_duplicate_assets`, `representatives`), `clusters`
+(`cluster`, `representative`, `members`, `width`, `height`) and `assets` sorted by `sha256` with
+`id`, `sha256`, `width`, `height`, `dhash`, `sharpness`, `dark_clip_fraction`,
+`bright_clip_fraction`, `cluster`, `duplicate_count` and `representative`. Measurements are heuristics;
+they are recorded rather than interpreted so later thresholds can be re-applied without re-reading pixels.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.

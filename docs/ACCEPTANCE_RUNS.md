@@ -37,9 +37,20 @@ were the three listed in that file (`www.sternpinball.com`, `pinside.com`,
 - `acquisition-report` afterwards: 259 candidates, 249 eligible images, 198 on unapproved
   hosts (`i0.wp.com`, `img.plasmic.app`), 5 downloaded, 244 pending, 0 failures.
 
+### Quality pass (`analyze`)
+
+Ran on the same five originals after Phase 3 landed: 5 assets, 5 clusters, 0 near-duplicate
+assets. Sizes 1651x1101, 758x339, 826x550, 1614x1076, 1551x1034; sharpness ranged 781.6 to
+2226.0. The 758x339 file is the distributor logo (a palette PNG with transparency), which
+exposed a Pillow mode-conversion warning that was fixed so processed PNGs keep alpha.
+Note that these five files are not near-duplicates of each other, so this run exercises the
+metric path on real pixels but does not benchmark clustering accuracy.
+
 ### What this run does not prove
 
 - Playfield coverage: only 5 of 51 approved-host image candidates were fetched, and the
   approval list has not been extended to the CDNs that actually serve most imagery.
 - Redistribution rights: still `unknown` for every acquired image.
+- Duplicate/clustering accuracy: the only labelled benchmark is the synthetic gallery in
+  `tests/test_quality.py`.
 - Perspective, segmentation and geometry: not implemented at this point in the roadmap.
