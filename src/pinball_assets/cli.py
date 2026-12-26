@@ -26,6 +26,7 @@ from pinball_assets.machine import validate_machine
 from pinball_assets.machines import stern_spike3_summary
 from pinball_assets.manifests import write_manifests
 from pinball_assets.mcp import serve_stdio
+from pinball_assets.overlays import build_overlays
 from pinball_assets.parts import export_parts, write_parts
 from pinball_assets.paths import bundle_root, is_frozen, resource_dir, working_root
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
@@ -54,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
                             "analyze", "rectify", "parts", "composite", "manifest", "browser",
-                            "ui", "mcp", "info"]
+                            "overlays", "ui", "mcp", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -149,9 +150,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "browser":
         result = build_browser(folder, config)
-        print(json.dumps({"cards": result["cards"], "links_checked": result["links"]["checked"],
+        print(json.dumps({"cards": result["cards"],
+                          "contact_sheets": len(result["contact_sheets"]),
+                          "links_checked": result["links"]["checked"],
                           "broken_links": result["links"]["broken"]}, indent=2))
         print(f"Created {folder / result['page']}")
+        return 0
+    if args.command == "overlays":
+        result = build_overlays(folder, config)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {folder / 'metadata' / 'overlays.json'}")
         return 0
     client = None
     if args.live or args.command == "download":

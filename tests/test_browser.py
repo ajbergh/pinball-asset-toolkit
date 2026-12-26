@@ -147,6 +147,35 @@ def test_browser_page_is_deterministic(workspace):
     assert page.read_text(encoding="utf-8") == first
 
 
+def test_contact_sheets_are_written_and_linked(workspace):
+    from pinball_assets import browser
+
+    folder, _ = workspace
+    result = build_browser(folder, CONFIG)
+    assert result["contact_sheets"] == ["contact-sheets/sheet-01.jpg"]
+    sheet = folder / "browser" / "contact-sheets" / "sheet-01.jpg"
+    assert sheet.is_file()
+    with Image.open(sheet) as image:
+        assert image.size == (2 * browser.CONTACT_CELL[0], browser.CONTACT_CELL[1])
+    html = (folder / "browser" / "index.html").read_text(encoding="utf-8")
+    assert 'id="sheets"' in html
+    assert 'href="contact-sheets/sheet-01.jpg"' in html
+    metadata = json.loads((folder / "metadata" / "browser.json").read_text(encoding="utf-8"))
+    assert metadata["contact_sheets"] == result["contact_sheets"]
+    first_bytes = sheet.read_bytes()
+    build_browser(folder, CONFIG)
+    assert sheet.read_bytes() == first_bytes
+
+
+def test_empty_workspace_has_no_contact_sheets(tmp_path):
+    folder = tmp_path / "output" / "stern-acdc-remastered"
+    result = build_browser(folder, CONFIG)
+    assert result["cards"] == 0
+    assert result["contact_sheets"] == []
+    html = (folder / "browser" / "index.html").read_text(encoding="utf-8")
+    assert 'id="sheets"' not in html
+
+
 def test_cli_browser_command(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     source = tmp_path / "samples"

@@ -107,7 +107,9 @@ Rules: layers are applied in declaration order and the earlier layer wins where 
 
 Normalized space is `[0, 1]` with a top-left origin and is defined as fractions of the operator-supplied target size. `dimensions_verified` is therefore always `false` with an explicit note: no physical playfield dimension is measured or assumed. Placements whose asset has no rectification transform are kept with `normalized_polygon: null` and an `unmapped_reason`.
 
-Schema validation is performed by a small dependency-free validator in `manifests.py` covering the subset of JSON Schema used by these two documents (type, required, properties, additionalProperties, items, enum, const, bounds, lengths). Outstanding: a VPX-MCP consumer fixture, physical playfield dimension verification, and overlay previews.
+Schema validation is performed by a small dependency-free validator in `manifests.py` covering the subset of JSON Schema used by these documents (type, required, properties, additionalProperties, items, enum, const, bounds, lengths).
+
+`pinball-assets overlays --config <config>` draws the mapped normalized placements back onto each rectified image: one PNG per rectified asset under `overlays/<asset-id>.png` with an outline colour per part category and a label at the first vertex, plus `metadata/overlays.json` (per overlay: asset, output, target size, placement count; summary: overlays, mapped placements, unmapped placements). Unmapped placements (no rectification transform) are counted but not drawn, stale overlay PNGs are removed on rebuild, and the source assets are never modified. Outstanding: a VPX-MCP consumer fixture and physical playfield dimension verification.
 
 ## Offline asset browser (Phase 9)
 
@@ -115,7 +117,9 @@ Schema validation is performed by a small dependency-free validator in `manifest
 
 Each asset card shows processed and original thumbnails, links to the original, processed, rectified and part files, dimensions, edition, licence, source hosts, source count, sharpness, clipping and cluster membership. Filters cover free-text search, edition, source host and "representatives only". Cards and the header carry a `licence unknown - redistribution not approved` warning whenever the recorded licence is unknown, and the dashboard summarises asset, cluster, representative and sharpness counts plus composite coverage, missing and overlap pixels (or "no composite built").
 
-Every `src`/`href` is verified during the build: links must stay inside the workspace and resolve to existing files, and any external URL is reported, so a broken or unsafe reference fails the command instead of shipping a broken page. `verify_links` can be run independently to re-check a page. `metadata/browser.json` records card and link counts.
+Every `src`/`href` is verified during the build: links must stay inside the workspace and resolve to existing files, and any external URL is reported, so a broken or unsafe reference fails the command instead of shipping a broken page. `verify_links` can be run independently to re-check a page. `metadata/browser.json` records card, contact-sheet and link counts.
+
+The build also writes **contact sheets** under `browser/contact-sheets/sheet-NN.jpg` (up to 12 labelled thumbnails per sheet, 4 columns, using processed images when present), links them from a "Contact sheets" section of the page and records them as `contact_sheets` in `metadata/browser.json`. Stale sheets are removed on rebuild and an empty workspace writes none. The real 57-image AC/DC Remastered workspace produced 5 sheets and 233 verified links with none broken.
 
 ## Local UI (VPMU and Stern SPIKE 3 machine picker)
 
@@ -206,6 +210,8 @@ pinball-assets discover --config configs/machines/stern-acdc-remastered.yaml --h
 ```
 
 Discovery extracts candidate URLs from saved HTML and curated seeds, without network requests. Candidate permissions remain unknown; edition labels are supplied by the operator. Seed URLs are starting points, not verified live sources. The catalog is written to metadata/discovery.json (or printed with --dry-run). Successive runs merge observations into the catalog. Use `--replace-catalog` to start over. Dry-run prints only the current discovery batch.
+
+Catalogs are validated on write against [`schemas/discovery-catalog.v1.schema.json`](schemas/discovery-catalog.v1.schema.json) (`schema_version` 1, machine id, candidates with `url`/`kind` and source provenance fields `page_url`, `edition`, `evidence`, `priority`, `observed_at`); an invalid catalog raises before anything is written. `pinball-assets acquisition-report` includes a `coverage` block (`candidates`, `by_kind`, `by_permission`, `hosts`, `source_pages`, `excluded`, `without_sources`) so gaps such as candidates without provenance are visible.
 
 ## Live discovery and acquisition (experimental)
 

@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
+
+from pinball_assets.manifests import validate_instance
+
+CATALOG_SCHEMA_VERSION = 1
 
 
 def normalize_url(value: str, base: str = "") -> str:
@@ -127,7 +132,7 @@ def discover(config: dict, html_path: Path | None = None, page_url: str | None =
                         .get("seeds", []) if normalize_url(seed["url"]) == source), default=50)
         for raw, kind, evidence in parser.links:
             add(raw, kind, source, edition, evidence, priority)
-    return {"schema_version": 1, "machine": machine,
+    return {"schema_version": CATALOG_SCHEMA_VERSION, "machine": machine,
             "candidates": sorted(candidates.values(), key=lambda x: x["url"])}
 
 
@@ -151,11 +156,38 @@ def merge_catalog(previous: dict, current: dict) -> dict:
     return {**current, "candidates": sorted(records.values(), key=lambda x: x["url"])}
 
 
+def validate_catalog(catalog: dict) -> None:
+    """Raise ValueError when a discovery catalog does not match the shipped schema."""
+    if catalog.get("schema_version") != CATALOG_SCHEMA_VERSION:
+        raise ValueError("Unsupported discovery catalog schema version")
+    validate_instance("discovery-catalog", catalog)
+
+
+def catalog_coverage(catalog: dict) -> dict:
+    """Summarise what a discovery catalog covers: kinds, permissions, hosts and gaps."""
+    candidates = catalog.get("candidates", []) if isinstance(catalog, dict) else []
+    kinds = Counter(candidate.get("kind", "unknown") for candidate in candidates)
+    permissions = Counter(candidate.get("permission", "unknown") for candidate in candidates)
+    hosts = {urlsplit(candidate["url"]).hostname or "" for candidate in candidates}
+    pages = {source.get("page_url") for candidate in candidates
+             for source in candidate.get("sources", []) if source.get("page_url")}
+    return {
+        "candidates": len(candidates),
+        "by_kind": dict(sorted(kinds.items())),
+        "by_permission": dict(sorted(permissions.items())),
+        "hosts": len(hosts),
+        "source_pages": len(pages),
+        "excluded": sum(1 for candidate in candidates if candidate.get("excluded")),
+        "without_sources": sum(1 for candidate in candidates if not candidate.get("sources")),
+    }
+
+
 def write_discovery(folder: Path, result: dict, replace: bool = False) -> Path:
     target = folder / "metadata" / "discovery.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists() and not replace:
         result = merge_catalog(json.loads(target.read_text(encoding="utf-8")), result)
+    validate_catalog(result)
     temporary = target.with_suffix(".tmp")
     temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     temporary.replace(target)

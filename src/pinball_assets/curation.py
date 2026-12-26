@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from pinball_assets.acquisition import host_approved
-from pinball_assets.discovery import normalize_url
+from pinball_assets.discovery import catalog_coverage, normalize_url
 
 
 def curate(catalog: dict, include=(), exclude=()) -> dict:
@@ -50,4 +50,5 @@ def acquisition_summary(folder: Path, hosts=()) -> dict:
         "failures": [record for record in failures if record["url"] in eligible_urls],
         "inactive_failures": sum(1 for record in failures
                                  if record["url"] not in eligible_urls),
+        "coverage": catalog_coverage(catalog),
     }
