@@ -26,6 +26,8 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 > Implement Phase 4 using user-confirmable polygon corners and calibration points first, plus confidence-gated automatic contours. Export both original and perspective-normalized outputs with transforms and accuracy metrics; add synthetic tests. Open PR after tests.
 
+**Phase 4 implementation note (manual landmarks):** `geometry.py` provides the homography solver, inverse mapping for Pillow's perspective warp, quad validation gates and the `rectify` command producing `rectified/` output plus `metadata/rectification.json`. The known-corner fixture in `tests/test_geometry.py` bounds fiducial error at 0.26 px. Automatic contour detection, confidence thresholds and real-photo accuracy measurement are still open and must not be claimed.
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.

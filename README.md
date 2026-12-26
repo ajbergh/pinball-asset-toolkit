@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), and an offline perceptual QA / near-duplicate pass (Phase 3). Computer-vision perspective correction, component segmentation, compositing, and VPX geometry generation are roadmap work, not implemented.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), and manual-landmark perspective rectification (Phase 4, manual corners only). Automatic boundary detection, component segmentation, compositing, and VPX geometry generation are roadmap work, not implemented.
 
 ## Quick start (Python 3.11+)
 
@@ -38,6 +38,22 @@ Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; do
 - `cluster`, `duplicate_count`, `representative` - near-duplicates join a cluster when their hashes are within Hamming distance 6 of the cluster's first member; the representative is the sharpest member, then the largest, then the least clipped, then lowest SHA-256 for determinism.
 
 Scores are deterministic heuristics validated only against the labelled synthetic gallery in `tests/test_quality.py` (four captures of one view plus two distinct views). Thresholds are unvalidated defaults for real photographs, and distinct clusters are treated as distinct views rather than proven angles. Every original is re-verified by SHA-256 before measurement and originals are never modified.
+
+## Manual landmark rectification (Phase 4)
+
+Rectification is driven by operator-supplied landmarks only; automatic contour detection is not implemented. Declare the quad in the machine config (coordinates in EXIF-normalised source pixels, any winding order, convex and at least 5% of the image area) and supply the target size explicitly - no playfield dimension is assumed:
+
+```yaml
+processing:
+  rectify:
+    asset: "0123456789abcdef"   # optional: restrict to one asset id; omit to apply to all
+    corners: [[120, 60], [520, 40], [560, 420], [80, 440]]
+    target_size: [400, 500]
+```
+
+`pinball-assets rectify --config <config>` then writes `rectified/<asset-id>.png` per rectified asset and `metadata/rectification.json` with the source landmarks, target size, 3x3 source-to-target matrix, reprojection residual and a per-asset status (`rectified`, `refused` with a reason, or `skipped` when another asset was selected). Assets that are not selected or whose quad fails validation stay unrectified: originals remain in `originals/`, working PNGs in `processed/`, and rectified output in `rectified/`. Originals are re-verified by SHA-256 and never modified.
+
+The landmark fixture in `tests/test_geometry.py` rectifies a synthetic tilted quad with four interior fiducials; measured worst-case fiducial error after warping is 0.26 px with a reprojection residual of 1.2e-13 px. This is a synthetic geometric check, not evidence of accuracy on real photographs, and the target size is an operator choice rather than a measured playfield specification.
 
 ## Responsible acquisition
 
