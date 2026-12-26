@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), perspective rectification with manual landmarks and automatic OpenCV boundary proposals (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps and automatic multi-photo alignment proposals (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces and a multi-machine portfolio/qualification view (Phase 12 start). Automatic component segmentation, overlap blending/photometric normalisation/occlusion masks, video/document research, VPX-MCP interoperability and multi-machine qualification with real photographs remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), perspective rectification with manual landmarks and automatic OpenCV boundary proposals (Phase 4), manual-annotation component region crops (Phase 5), coverage compositing with provenance maps, occlusion masks, photometric overlap matching and automatic multi-photo alignment/placement (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces and a multi-machine portfolio/qualification view (Phase 12 start). Automatic component segmentation, overlap blending, calibrated real-photo accuracy, video/document research, VPX-MCP interoperability and multi-machine qualification with real photographs remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -93,28 +93,45 @@ components:
 
 Each region records an `outline-edge-heuristic` score: mean edge response along the polygon boundary relative to the interior mean. On the test fixture an outline aligned to a drawn feature scores 0.96 while a polygon placed on flat colour scores 0.0, but this is an unvalidated heuristic, not a segmentation accuracy benchmark.
 
-## Coverage compositing with provenance (Phase 6, manual placement)
+## Coverage compositing with provenance (Phase 6)
 
-Compositing uses operator-declared placement: no feature matching, no blending and no generative fill. Declare the canvas and layers in the machine config:
+Compositing places declared layers on an operator-chosen canvas: no blending and no generative fill. Declare the canvas and layers in the machine config, or let `auto_align` build the layers from the alignment transforms:
 
 ```yaml
 compositing:
   canvas: [400, 500]
   layers:
     - asset: "0123456789abcdef"
-      source: rectified       # or original
+      source: rectified       # original, rectified, processed or aligned
       offset: [0, 0]          # top-left placement on the canvas
       crop: [0, 0, 200, 500]  # optional source crop
-      mask: [[0, 0], [200, 0], [200, 500], [0, 500]]   # optional polygon
+      mask: [[0, 0], [200, 0], [200, 500], [0, 500]]   # optional inclusion polygon
+      exclude:                # optional occlusion polygons (one polygon or a list)
+        - [[10, 10], [60, 10], [60, 60], [10, 60]]
+      normalize: overlap-match   # optional per-channel gain/offset fitted to the overlap
 ```
 
-`pinball-assets composite --config <config>` writes three images into `composite/`: `composite.png` (RGBA, uncovered pixels transparent), `provenance.png` (a layer index per covered pixel, 0 where uncovered) and `missing.png` (255 where nothing covers the canvas), plus `metadata/composite.json` with per-layer placement, placed/overlapping pixel counts and `covered_pixels`, `missing_pixels`, `coverage_fraction`, `overlap_pixels` and `missing_bbox`.
+`pinball-assets composite --config <config>` writes three images into `composite/`: `composite.png` (RGBA, uncovered pixels transparent), `provenance.png` (a layer index per covered pixel, 0 where uncovered) and `missing.png` (255 where nothing covers the canvas), plus `metadata/composite.json` (schema v2) with per-layer placement, placed/overlapping/excluded pixel counts, optional normalisation gain/offset and `covered_pixels`, `missing_pixels`, `coverage_fraction`, `overlap_pixels`, `normalized_layers`, `excluded_pixels`, `excluded_filled_pixels`, `excluded_unfilled_pixels` and `missing_bbox`.
 
-Rules: layers are applied in declaration order and the earlier layer wins where they overlap; overlaps are counted rather than blended, so a conflict is visible in the manifest. Uncovered pixels keep alpha 0 and are never filled - every composite pixel is traceable to an actual ingested or rectified asset via the provenance map. Layers placed partly outside the canvas are marked `clipped`. The canvas size is an operator choice, not a validated playfield dimension, and accuracy of placement is not measured on real photographs.
+Rules: layers are applied in declaration order and the earlier layer wins where they overlap; overlaps are counted rather than blended, so a conflict is visible in the manifest. `exclude` polygons mark occlusions (glare, a ball, a hand): excluded pixels are never placed or counted as covered and stay transparent unless a later real layer covers them - `excluded_filled_pixels` counts holes filled from another real photo and `excluded_unfilled_pixels` counts what is still missing. `normalize: overlap-match` fits a per-channel gain/offset so the layer's mean and standard deviation match the already-covered overlap (recorded per layer as `mode`, `pixels`, `gain`, `offset`; at least 64 overlapping pixels are required and gain is clamped to [0.2, 5.0]). `source: aligned` uses `aligned/<asset-id>.png` with its alpha channel as the inclusion mask, and `source: processed` uses the processed PNG. Uncovered pixels keep alpha 0 and are never filled - every composite pixel is traceable to an actual ingested, rectified, processed or aligned asset via the provenance map. Layers placed partly outside the canvas are marked `clipped`. The canvas size is an operator choice, not a validated playfield dimension, and accuracy of placement is not measured on real photographs.
+
+### Automatic placement from alignment transforms (`auto_align`)
+
+```yaml
+compositing:
+  auto_align: true
+  # canvas: [400, 500]        # optional, defaults to the reference frame size
+  # normalize: true           # optional photometric overlap-match on aligned layers
+  occlusions:                 # optional canvas-coordinate polygons excluded per asset
+    "0123456789abcdef":
+      - [[10, 10], [60, 10], [60, 60], [10, 60]]
+```
+
+With `auto_align: true` the layers are generated from `metadata/alignment.json` (run `align` first): the reference asset (processed image, else original) at `[0, 0]`, then one layer per `aligned` pair using its `aligned/<asset-id>.png` at `[0, 0]`. `occlusions` attaches `exclude` polygons to the matching layer, so the reference's occluded areas are filled from the other real photos and the provenance map records which photo supplied each pixel. `compositing.layers` cannot be combined with `auto_align`; `metadata/composite.json` records the `auto_align` block (`reference`, `width`, `height`, `aligned_layers`, `ignored_pairs`). In `tests/test_composite.py` a textured 480x640 scene and a homography-warped view are aligned and composed: excluding a 141x141 px polygon on the reference fills all 19,881 pixels from the aligned photo (`excluded_filled_pixels == excluded_pixels`), the provenance map shows layer 2 inside the hole and layer 1 elsewhere, and the filled pixels match the reference within the neighbourhood tolerance.
 
 ### Multi-photo alignment proposals (automatic feature matching)
 
-`pinball-assets align --config <config> [--reference <asset-id>]` matches ORB keypoints between a reference asset (default: the sharpest quality representative, else the lowest SHA-256 asset) and every other asset's working image (processed PNG, falling back to the original), keeps Lowe-ratio matches (0.75), estimates a homography onto the reference frame with RANSAC (3 px threshold, fixed RNG seed for deterministic results) and records `metadata/alignment.json` per pair: `matches`, `inliers`, `inlier_ratio`, `confidence`, the 3x3 `matrix`, `reprojection_error_px` (worst inlier) and status `aligned`, `refused` (with reason: insufficient matches, too few inliers or low inlier ratio) or `skipped` (reference). Accepted pairs are warped into the reference frame as `aligned/<asset-id>.png` RGBA images whose uncovered pixels stay transparent - nothing is blended or filled, and originals are re-verified by SHA-256 and never modified. The fixture in `tests/test_align.py` warps a textured 480x640 scene with a known homography; the recovered matrix maps four sample points back within 0.87 px, an unrelated image is refused with too few inliers, and repeated runs are byte-identical. Automatic overlap blending, photometric normalisation and occlusion masks remain open.
+`pinball-assets align --config <config> [--reference <asset-id>]` matches ORB keypoints between a reference asset (default: the sharpest quality representative, else the lowest SHA-256 asset) and every other asset's working image (processed PNG, falling back to the original), keeps Lowe-ratio matches (0.75), estimates a homography onto the reference frame with RANSAC (3 px threshold, fixed RNG seed for deterministic results) and records `metadata/alignment.json` per pair: `matches`, `inliers`, `inlier_ratio`, `confidence`, the 3x3 `matrix`, `reprojection_error_px` (worst inlier) and status `aligned`, `refused` (with reason: insufficient matches, too few inliers or low inlier ratio) or `skipped` (reference). Accepted pairs are warped into the reference frame as `aligned/<asset-id>.png` RGBA images whose uncovered pixels stay transparent - nothing is blended or filled, and originals are re-verified by SHA-256 and never modified. The fixture in `tests/test_align.py` warps a textured 480x640 scene with a known homography; the recovered matrix maps four sample points back within 0.87 px, an unrelated image is refused with too few inliers, and repeated runs are byte-identical. Overlap blending (cross-fade) and photographed regression cases remain open.
 
 ## Versioned interchange manifests (Phase 8)
 
