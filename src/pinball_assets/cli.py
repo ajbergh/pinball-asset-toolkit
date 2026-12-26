@@ -18,6 +18,7 @@ from pinball_assets.core import (
 )
 from pinball_assets.curation import acquisition_summary, curate
 from pinball_assets.discovery import write_discovery
+from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
@@ -29,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze"]
+                            "analyze", "rectify"]
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -67,6 +68,15 @@ def main(argv: list[str] | None = None) -> int:
         quality_path = write_quality(folder, result)
         print(json.dumps(result["summary"], indent=2))
         print(f"Wrote {quality_path}")
+        return 0
+    if args.command == "rectify":
+        spec = config.get("processing", {}).get("rectify")
+        if not spec:
+            parser.error("rectify requires a processing.rectify section in the config")
+        result = rectify(folder, spec)
+        rectification_path = write_rectification(folder, result)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {rectification_path}")
         return 0
     client = None
     if args.live or args.command == "download":

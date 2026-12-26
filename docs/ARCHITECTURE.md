@@ -27,6 +27,17 @@ The first implementation deliberately does not pretend to detect boundaries, ide
 `bright_clip_fraction`, `cluster`, `duplicate_count` and `representative`. Measurements are heuristics;
 they are recorded rather than interpreted so later thresholds can be re-applied without re-reading pixels.
 
+## Rectification manifest (v1)
+
+`metadata/rectification.json` is written by `rectify`. Keys: `schema_version` (1), `machine.id`,
+`landmarks` (four operator corners in EXIF-normalised source pixels), `target_size`, `summary`
+(`assets`, `rectified`, `skipped`, `refused`) and `assets` sorted by `sha256` with `id`, `sha256` and
+`status`; rectified assets add `output`, `landmarks`, `target_size`, the 3x3 source-to-target
+`matrix` and `reprojection_error_px`, while refused or skipped assets add `reason`. Rectified pixels
+live in `rectified/`, separate from `originals/` (untouched input) and `processed/` (cropped working
+PNGs). Only manual landmarks are supported; there is no automatic boundary detection or confidence
+model yet.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.
