@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), and manual-annotation component region crops (Phase 5, operator polygons only). Automatic boundary detection, automatic component segmentation, compositing, and VPX geometry generation are roadmap work, not implemented.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), and manual-placement coverage compositing with provenance maps (Phase 6). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, and VPX geometry generation are roadmap work, not implemented.
 
 ## Quick start (Python 3.11+)
 
@@ -78,6 +78,25 @@ components:
 `pinball-assets parts --config <config>` writes `parts/<asset-id>/<category>-<nn>.png` tight crops and `metadata/parts.json`. Category keys come from the built-in taxonomy (`ramp`, `plastic`, `insert`, `flipper`, `cannon`, `bell`, `train`, `tnt`, `wiring`, `playfield`, `backglass`, `cabinet`, `other`); unknown categories, unknown editions, out-of-bounds, degenerate or too-short polygons and unknown assets are rejected. A region is `applicability: declared` only when its category edition is listed in the configured taxonomy, otherwise `unverified`. Regions marked `review: rejected` are recorded but not exported (a manual QA override); `transparent: true` exports RGBA with the polygon as alpha mask.
 
 Each region records an `outline-edge-heuristic` score: mean edge response along the polygon boundary relative to the interior mean. On the test fixture an outline aligned to a drawn feature scores 0.96 while a polygon placed on flat colour scores 0.0, but this is an unvalidated heuristic, not a segmentation accuracy benchmark.
+
+## Coverage compositing with provenance (Phase 6, manual placement)
+
+Compositing uses operator-declared placement: no feature matching, no blending and no generative fill. Declare the canvas and layers in the machine config:
+
+```yaml
+compositing:
+  canvas: [400, 500]
+  layers:
+    - asset: "0123456789abcdef"
+      source: rectified       # or original
+      offset: [0, 0]          # top-left placement on the canvas
+      crop: [0, 0, 200, 500]  # optional source crop
+      mask: [[0, 0], [200, 0], [200, 500], [0, 500]]   # optional polygon
+```
+
+`pinball-assets composite --config <config>` writes three images into `composite/`: `composite.png` (RGBA, uncovered pixels transparent), `provenance.png` (a layer index per covered pixel, 0 where uncovered) and `missing.png` (255 where nothing covers the canvas), plus `metadata/composite.json` with per-layer placement, placed/overlapping pixel counts and `covered_pixels`, `missing_pixels`, `coverage_fraction`, `overlap_pixels` and `missing_bbox`.
+
+Rules: layers are applied in declaration order and the earlier layer wins where they overlap; overlaps are counted rather than blended, so a conflict is visible in the manifest. Uncovered pixels keep alpha 0 and are never filled - every composite pixel is traceable to an actual ingested or rectified asset via the provenance map. Layers placed partly outside the canvas are marked `clipped`. The canvas size is an operator choice, not a validated playfield dimension, and accuracy of placement is not measured on real photographs.
 
 ## Responsible acquisition
 

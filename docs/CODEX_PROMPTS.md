@@ -34,6 +34,12 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 5 implementation note (manual annotations):** `parts.py` plus the `parts` command export operator-outlined regions from originals or rectified images with an `outline-edge-heuristic` score and explicit `declared`/`unverified` edition applicability. Automatic component identification and a validated segmentation benchmark remain open.
 
+## PR 6 — Coverage compositing
+
+> Implement Phase 6 incrementally. Start with operator-declared placement and coverage bookkeeping: per-pixel provenance, a missing-region map, and no generative fill. Add feature matching, blending and photometric normalisation only once synthetic and photographed regression cases exist to measure them.
+
+**Phase 6 implementation note (manual placement):** `composite.py` plus the `composite` command write `composite/composite.png`, `composite/provenance.png`, `composite/missing.png` and `metadata/composite.json`. Automatic alignment, blending, photometric normalisation and occlusion masks remain open.
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.
