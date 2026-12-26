@@ -21,6 +21,7 @@ from pinball_assets.discovery import write_discovery
 from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
+from pinball_assets.parts import export_parts, write_parts
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 from pinball_assets.quality import analyze, write_quality
 
@@ -30,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze", "rectify"]
+                            "analyze", "rectify", "parts"]
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -77,6 +78,15 @@ def main(argv: list[str] | None = None) -> int:
         rectification_path = write_rectification(folder, result)
         print(json.dumps(result["summary"], indent=2))
         print(f"Wrote {rectification_path}")
+        return 0
+    if args.command == "parts":
+        spec = config.get("components")
+        if spec is None:
+            parser.error("parts requires a components section in the config")
+        result = export_parts(folder, spec, config["machine"])
+        parts_path = write_parts(folder, result)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {parts_path}")
         return 0
     client = None
     if args.live or args.command == "download":

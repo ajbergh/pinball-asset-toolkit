@@ -118,7 +118,7 @@ def ingest(folder: Path, input_dir: Path) -> int:
     return added
 
 
-def _flatten_mode(image: Image.Image) -> Image.Image:
+def flatten_mode(image: Image.Image) -> Image.Image:
     """Choose a saveable PNG mode: keep alpha, avoid lossy palette-with-transparency casts."""
     if image.mode in {"P", "PA"} and "transparency" in image.info:
         return image.convert("RGBA")
@@ -147,7 +147,7 @@ def process(folder: Path, crop: list[int] | None = None) -> int:
                     raise ValueError("crop outside source image bounds")
                 image = image.crop((left, top, right, bottom))
             out = folder / "processed" / f"{asset['id']}.png"
-            image = _flatten_mode(image)
+            image = flatten_mode(image)
             image.save(out, format="PNG")
             asset["processed"] = str(out.relative_to(folder)).replace("\\", "/")
             asset["crop"] = crop

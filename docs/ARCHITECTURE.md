@@ -38,6 +38,16 @@ live in `rectified/`, separate from `originals/` (untouched input) and `processe
 PNGs). Only manual landmarks are supported; there is no automatic boundary detection or confidence
 model yet.
 
+## Component parts manifest (v1)
+
+`metadata/parts.json` is written by `parts`. Keys: `schema_version` (1), `machine.id`, `taxonomy`
+(`key`, `label`, and the configured `editions` or null), `summary` (`regions`, `exported`,
+`rejected`, `unverified`, `transparent`) and `regions` in config order with `asset`, `category`,
+`label`, `edition`, `applicability` (`declared` or `unverified`), `review`, `source` (`original` or
+`rectified`), `transparent`, `polygon`, `bounding_box`, `quality` (`kind`, `score`), `status`
+(`exported` or `rejected`) and `output`. Crops live under `parts/<asset-id>/` and are always derived
+from an ingested or rectified asset - never synthesised.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.
