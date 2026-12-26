@@ -10,6 +10,8 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 > Implement Phase 2 with opt-in downloads, domain-specific rate limiting, safe redirect/host checks, timeouts, retries, content validation, resumable sessions and preserved source bytes. No bypasses of access controls. Add fixture HTTP server tests and provenance/manifests. Open PR; validate CI.
 
+**Phase 2 follow-up (transport hardening):** pin the validated DNS address for the outbound connection, fetch `robots.txt` from the validated origin, and cover the real transport with a loopback fixture server (redirect chain and final URL, robots disallow, `Crawl-delay`, `Retry-After` retry recovery, response size limit, live discovery plus acquisition plus import). Byte-range resume remains a separate increment.
+
 ## PR 3 — Perceptual dedup / quality
 
 > Implement Phase 3 with a reviewed set of benign fixture images, pHash/dHash, exposure and sharpness scoring, false-positive safeguards and deterministic highest-quality selection; retain unique viewpoints. Benchmark and document limitations. Open PR after tests.
