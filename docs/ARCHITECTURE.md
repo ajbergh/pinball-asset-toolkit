@@ -52,6 +52,19 @@ with the threshold used; `rectify` with `auto: true` uses proposals at or above
 `confidence_threshold` and refuses the rest. The confidence is a heuristic score, not a calibrated
 probability.
 
+## Alignment manifest (v1)
+
+`metadata/alignment.json` is written by `align`. Keys: `schema_version` (1), `machine.id`,
+`reference` (`asset`, `width`, `height`; null when the workspace has no assets), `parameters`
+(`orb_features`, `ratio_test`, `ransac_threshold_px`, `min_matches`, `min_inliers`,
+`min_inlier_ratio`, `rng_seed`), `summary` (`assets`, `aligned`, `refused`, `skipped`) and `pairs`
+sorted by `sha256` with `id`, `sha256`, `status`, `matches`, `inliers`, `inlier_ratio`,
+`confidence`, `matrix` (3x3, target-to-reference, or null), `reprojection_error_px` (worst inlier,
+or null), `reason` and `output`. Aligned assets are warped into the reference frame as RGBA PNGs
+under `aligned/<asset-id>.png` with alpha 0 wherever no source pixel maps; no blending, filling or
+synthesis is performed. The reference is the sharpest quality representative when available,
+otherwise the lowest-SHA-256 asset; RANSAC runs with a fixed seed so repeated runs are identical.
+
 ## Component parts manifest (v1)
 
 `metadata/parts.json` is written by `parts`. Keys: `schema_version` (1), `machine.id`, `taxonomy`
