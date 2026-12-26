@@ -72,4 +72,6 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Implementation note:** `mcp.py` implements the MCP stdio transport (newline-delimited JSON-RPC 2.0, protocol `2025-06-18`, negotiating `2025-03-26`/`2024-11-05`) and the `pinball-assets mcp` CLI command. Tools: `list_machines` (optional workspace image counts), `machine_status` (image/rectified counts, stage presence, saved UI config), `list_assets`, `inspect_asset` (provenance, quality, rectification, parts, file presence), `acquisition_report` (saved approved hosts), `list_candidates` (kind/host filters, latest acquisition status), `get_manifest` (schema-validated `asset-manifest`/`playfield-map`) and `list_workspaces`. Unknown or path-like machine ids return `isError` before any path is built; unknown tools/params return `-32602`, unknown methods `-32601`, parse errors `-32700`; notifications get no response. Tests: `tests/test_mcp.py` (handshake, tool schemas, every tool, limit/kind validation, protocol errors, path-like ids, stdio round trip, CLI command). Write tools stay open.
 
+## Later phases
+
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.
