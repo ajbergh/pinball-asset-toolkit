@@ -107,7 +107,7 @@ def outline_edge_score(image: Image.Image, mask: Image.Image, points) -> float:
     return round(boundary / total, 4) if total > 0 else 0.0
 
 
-def _source_image(folder: Path, asset: dict, kind: str) -> Image.Image:
+def source_image(folder: Path, asset: dict, kind: str) -> Image.Image:
     if kind == "rectified":
         path = folder / "rectified" / f"{asset['id']}.png"
         if not path.is_file():
@@ -145,7 +145,7 @@ def export_parts(folder: Path, spec: dict, machine: dict) -> dict:
             raise ValueError(f"Region references an unknown asset: {asset_id}")
         asset = assets[asset_id]
         kind = region.get("source", "original")
-        image = _source_image(folder, asset, kind)
+        image = source_image(folder, asset, kind)
         corners = validate_region(region, image.size)
         edition = region.get("edition", "unverified")
         if edition != "unverified" and edition not in machine_editions:

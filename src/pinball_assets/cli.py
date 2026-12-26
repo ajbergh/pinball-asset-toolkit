@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from pinball_assets.acquisition import acquire_images, import_downloads, live_discover
+from pinball_assets.composite import compose, write_composite
 from pinball_assets.core import (
     ingest,
     initialize,
@@ -31,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze", "rectify", "parts"]
+                            "analyze", "rectify", "parts", "composite"]
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -87,6 +88,15 @@ def main(argv: list[str] | None = None) -> int:
         parts_path = write_parts(folder, result)
         print(json.dumps(result["summary"], indent=2))
         print(f"Wrote {parts_path}")
+        return 0
+    if args.command == "composite":
+        spec = config.get("compositing")
+        if spec is None:
+            parser.error("composite requires a compositing section in the config")
+        result = compose(folder, spec)
+        composite_path = write_composite(folder, result)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {composite_path}")
         return 0
     client = None
     if args.live or args.command == "download":

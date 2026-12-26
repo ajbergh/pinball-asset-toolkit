@@ -48,6 +48,16 @@ model yet.
 (`exported` or `rejected`) and `output`. Crops live under `parts/<asset-id>/` and are always derived
 from an ingested or rectified asset - never synthesised.
 
+## Composite manifest (v1)
+
+`metadata/composite.json` is written by `composite`. Keys: `schema_version` (1), `machine.id`,
+`canvas` (`[width, height]`), `summary` (`layers`, `covered_pixels`, `missing_pixels`,
+`coverage_fraction`, `overlap_pixels`, `clipped_layers`), `missing_bbox` (or null), `layers` in
+declaration order (`index`, `asset`, `source`, `offset`, `crop`, `masked`, `placed_pixels`,
+`overlapped_pixels`, `clipped`) and `outputs` (`composite`, `provenance`, `missing`). Layers are
+placed by declared offsets only; the earlier layer wins an overlap, uncovered pixels stay
+transparent, and no pixel is ever synthesised.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.
