@@ -69,13 +69,27 @@ rectified asset and normalized placements with `uncertainty`. Validation uses th
 subset validator in `manifests.py`; the schemas remain the documented contract for external
 consumers such as VPX-MCP.
 
+The discovery catalog (`metadata/discovery.json`) is validated on write against
+`schemas/discovery-catalog.v1.schema.json` (schema_version const 1, machine id, candidates with
+`url`/`kind`/optional `permission`/`excluded`/`sources`, source provenance fields `page_url`,
+`edition`, `evidence`, `priority`, `observed_at` and optional `requested_page_url`).
+`catalog_coverage` summarises candidates, kinds, permissions, hosts, source pages, exclusions and
+candidates without sources, and `acquisition-report` includes it.
+
+`pinball-assets overlays` renders `overlays/<asset-id>.png` for each rectified asset: the
+rectified image with the mapped normalized placements outlined per part category and labelled,
+plus `metadata/overlays.json` (`overlays`, `summary`: overlays/mapped/unmapped). Unmapped
+placements are counted only; source assets are never modified and stale overlay PNGs are removed.
+
 ## Offline browser output (v1)
 
 `browser/index.html` is self-contained: inline CSS and JS, no external URLs, thumbnails in
-`browser/thumbs/` and links to workspace files relative to the page. `metadata/browser.json`
-records `schema_version`, `machine.id`, `page`, `cards` and the link check result (`checked`,
-`broken`, `external`). The build fails when any `src`/`href` escapes the workspace, is missing or is
-external, so the page stays valid after the ZIP is extracted elsewhere.
+`browser/thumbs/` and links to workspace files relative to the page. Contact sheets are separate
+files under `browser/contact-sheets/sheet-NN.jpg` (12 labelled thumbnails per sheet, 4 columns),
+linked from the page. `metadata/browser.json` records `schema_version`, `machine.id`, `page`,
+`cards`, `contact_sheets` and the link check result (`checked`, `broken`, `external`). The build
+fails when any `src`/`href` escapes the workspace, is missing or is external, so the page stays
+valid after the ZIP is extracted elsewhere.
 
 ## Local UI service (v1)
 
@@ -86,8 +100,27 @@ SPIKE 3 provenance counts), `GET /api/machine?machine=<id>`, `POST /api/machine`
 approved hosts, network opt-in and optional year), `POST /api/run` (`discover`, `download`,
 `process`), `POST /api/rectify` (operator corners for one asset), `GET /api/image` and
 `GET /api/grid` (workspace-confined image bytes and a labelled coordinate grid). Per-machine
-working state lives in `cache/ui/<machine-id>.yaml`; workspaces are `output/<machine-id>`. Errors
-are returned as `{"error": "..."}` with 400/404/500 and shown in the page status panel.
+working state lives in `cache/ui/<machine-id>.yaml`; workspaces are `output/<machine-id>` or an
+aliased folder (`machine_workspace` prefers a `workspace_aliases` folder that already holds
+`metadata/assets.json`). `/api/machines` also returns per-machine `images`/`rectified` counts and
+`/api/machine` returns `suggested_sources`. The page filters the picker client-side, shows machine
+detail badges with quoted evidence, selects gallery cards for rectification, places corners by
+clicking the canvas grid (synced with the textarea) and uses toasts, `aria-live` regions and a
+`prefers-color-scheme` light/dark theme. Errors are returned as `{"error": "..."}` with
+400/404/500 and shown in the page status panel.
+
+## Local MCP service (v1)
+
+`pinball-assets mcp` serves newline-delimited JSON-RPC 2.0 on stdio (MCP protocol
+`2025-06-18`, negotiating `2025-03-26`/`2024-11-05` when a client asks). It implements
+`initialize`, `ping`, `tools/list` and `tools/call` with read-only tools: `list_machines`,
+`machine_status`, `list_assets`, `inspect_asset`, `acquisition_report`, `list_candidates`,
+`get_manifest` and `list_workspaces`. Every tool takes a machine id from the bundled machine
+list (VPMU snapshot plus curated Stern SPIKE 3 releases) and resolves it under the output root;
+no tool accepts a filesystem path, so workspace containment holds by construction. Tool
+failures return MCP `isError: true` content with the reason; protocol failures return JSON-RPC
+errors (`-32700`/`-32600`/`-32601`/`-32602`). Notifications receive no response. The service is
+read-only; writes remain in the CLI and the loopback UI.
 
 ## Security / legal
 

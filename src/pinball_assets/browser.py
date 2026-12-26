@@ -13,12 +13,19 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from pinball_assets.core import flatten_mode
 
 BROWSER_SCHEMA_VERSION = 1
 THUMBNAIL_BOX = (240, 240)
+CONTACT_COLUMNS = 4
+CONTACT_ROWS = 3
+CONTACT_CELL = (248, 190)
+CONTACT_IMAGE = (232, 150)
+CONTACT_QUALITY = 82
+CONTACT_BACKGROUND = (16, 20, 26)
+CONTACT_TEXT = (232, 234, 237)
 WARNING = "licence unknown - redistribution not approved"
 STYLE = """
 body{font-family:system-ui,sans-serif;margin:0;background:#14171c;color:#e8eaed}
@@ -94,6 +101,30 @@ def _thumbnail(source: Path, target: Path) -> None:
         thumb = flatten_mode(ImageOps.exif_transpose(image))
         thumb.thumbnail(THUMBNAIL_BOX, Image.Resampling.LANCZOS)
         thumb.save(target, format="PNG")
+
+
+def _contact_sheet(items: list[tuple[str, int, int, Path]], target: Path) -> None:
+    """Compose one contact-sheet JPEG from (asset id, width, height, source) items."""
+    columns = min(CONTACT_COLUMNS, max(1, len(items)))
+    rows = max(1, (len(items) + CONTACT_COLUMNS - 1) // CONTACT_COLUMNS)
+    cell_w, cell_h = CONTACT_CELL
+    sheet = Image.new("RGB", (columns * cell_w, rows * cell_h), CONTACT_BACKGROUND)
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default()
+    for index, (asset_id, width, height, source) in enumerate(items):
+        left = (index % CONTACT_COLUMNS) * cell_w
+        top = (index // CONTACT_COLUMNS) * cell_h
+        with Image.open(source) as image:
+            image.seek(0)
+            preview = flatten_mode(ImageOps.exif_transpose(image)).convert("RGB")
+            preview.thumbnail(CONTACT_IMAGE, Image.Resampling.LANCZOS)
+            offset_x = left + (cell_w - preview.width) // 2
+            offset_y = top + 4 + (CONTACT_IMAGE[1] - preview.height) // 2
+            sheet.paste(preview, (offset_x, offset_y))
+        draw.text((left + 6, top + CONTACT_IMAGE[1] + 12), f"{asset_id[:8]} {width}x{height}",
+                  fill=CONTACT_TEXT, font=font)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(target, format="JPEG", quality=CONTACT_QUALITY)
 
 
 def _hosts(asset: dict) -> list[str]:
@@ -223,6 +254,7 @@ def build_browser(folder: Path, config: dict) -> dict:
     cards = []
     editions = set()
     hosts = set()
+    sheet_items: list[tuple[str, int, int, Path]] = []
     for asset in sorted(assets, key=lambda item: item["sha256"]):
         thumbnails = {}
         sources = {"original": folder / asset["original"]}
@@ -234,6 +266,11 @@ def build_browser(folder: Path, config: dict) -> dict:
             target = browser_dir / "thumbs" / f"{asset['id']}-{kind}.png"
             _thumbnail(source, target)
             thumbnails[kind] = f"thumbs/{target.name}"
+        sheet_source = sources.get("processed")
+        if sheet_source is None or not sheet_source.is_file():
+            sheet_source = sources["original"] if sources["original"].is_file() else None
+        if sheet_source is not None:
+            sheet_items.append((asset["id"], asset["width"], asset["height"], sheet_source))
         own_parts = [region for region in parts
                      if region.get("asset") == asset["id"]
                      and region.get("status") == "exported"]
@@ -241,6 +278,23 @@ def build_browser(folder: Path, config: dict) -> dict:
                            own_parts, thumbnails))
         editions.add(asset.get("edition", "unverified"))
         hosts.update(_hosts(asset))
+    sheets_dir = browser_dir / "contact-sheets"
+    if sheets_dir.is_dir():
+        for stale in sorted(sheets_dir.glob("sheet-*.jpg")):
+            stale.unlink()
+    contact_sheets = []
+    per_sheet = CONTACT_COLUMNS * CONTACT_ROWS
+    for number, start in enumerate(range(0, len(sheet_items), per_sheet), start=1):
+        relative = f"contact-sheets/sheet-{number:02d}.jpg"
+        _contact_sheet(sheet_items[start:start + per_sheet], browser_dir / relative)
+        contact_sheets.append(relative)
+    sheet_section = ""
+    if contact_sheets:
+        sheet_links = " ".join(
+            f'<a href="{escape(relative)}">sheet {number}</a>'
+            for number, relative in enumerate(contact_sheets, start=1))
+        sheet_section = (f'<section id="sheets"><h2>Contact sheets</h2>'
+                         f"<p>{sheet_links}</p></section>")
     edition_options = ['<option value="all">all editions</option>'] + [
         f'<option value="{escape(value)}">{escape(value)}</option>'
         for value in sorted(editions)]
@@ -266,6 +320,7 @@ def build_browser(folder: Path, config: dict) -> dict:
         f'<select id="host-filter">{"".join(host_options)}</select>',
         '<label><input id="representative-only" type="checkbox"> representatives only</label>',
         "</section>",
+        sheet_section,
         f"<main>{''.join(cards)}</main>",
         f"<script>{SCRIPT}</script>",
         "</body></html>",
@@ -280,9 +335,11 @@ def build_browser(folder: Path, config: dict) -> dict:
         "machine": {"id": config.get("machine", {}).get("id", folder.name)},
         "page": "browser/index.html",
         "cards": len(cards),
+        "contact_sheets": contact_sheets,
         "links": links,
     }
     target = metadata / "browser.json"
+    metadata.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(".tmp")
     temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     temporary.replace(target)

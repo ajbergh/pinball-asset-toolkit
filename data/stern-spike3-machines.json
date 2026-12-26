@@ -4,7 +4,7 @@
   "platform": "SPIKE 3",
   "fetched_at": "2026-12-26",
   "source": "Stern Pinball press releases and game pages; Pinball News reveal articles; released-game index from sternpinball.com/games (Plasmic CMS gamePage rows)",
-  "note": "Curated list of released Stern Pinball machines on the SPIKE 3 platform. Quotes are normalised from the source HTML (apostrophes fixed) and only the sentence fragment that names the platform is kept. 'confirmed' means a Stern Pinball press release or game page states SPIKE 3 for that title; 'unconfirmed' means the title was released after SPIKE 3 launched (Star Wars: Fall of the Empire, September 2025) but no published SPIKE 3 statement was found in Stern's press release, game page or Pinball News coverage. Stern's 18.5-inch playfield display is described in Stern's releases as a SPIKE 3 feature. No VPMU ROM sets exist for these titles, so they carry no VPMU set codes. Trademarks belong to their owners.",
+  "note": "Curated list of released Stern Pinball machines on the SPIKE 3 platform. Quotes are normalised from the source HTML (apostrophes fixed) and only the sentence fragment that names the platform is kept. 'confirmed' means a Stern Pinball press release or game page states SPIKE 3 for that title; 'unconfirmed' means the title was released after SPIKE 3 launched (Star Wars: Fall of the Empire, September 2025) but no published SPIKE 3 statement was found in Stern's press release, game page or Pinball News coverage. Stern's 18.5-inch playfield display is described in Stern's releases as a SPIKE 3 feature. No VPMU ROM sets exist for these titles, so they carry no VPMU set codes. Optional 'workspace_aliases' map a curated id onto an existing workspace folder name (AC/DC Remastered reuses the CLI workspace stern-acdc-remastered); optional 'suggested_sources' feed the UI suggestion buttons and default to the game page. Trademarks belong to their owners.",
   "machines": [
     {
       "id": "ac-dc-remastered",
@@ -13,6 +13,11 @@
       "platform_status": "confirmed",
       "release_date": "2026-10-14",
       "game_url": "https://www.sternpinball.com/game/ac-dc-remastered/",
+      "workspace_aliases": ["stern-acdc-remastered"],
+      "suggested_sources": [
+        "https://www.sternpinball.com/game/ac-dc-remastered/",
+        "https://tiltamusements.com/ac-dc-remastered/"
+      ],
       "evidence": [
         {
           "url": "https://www.sternpinball.com/2026/10/15/back-in-black-back-in-action-with-ac-dc-remastered-by-stern-pinball/",
