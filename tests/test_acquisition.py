@@ -1,4 +1,5 @@
 import io
+from typing import ClassVar
 
 from PIL import Image
 
@@ -6,6 +7,11 @@ from pinball_assets.acquisition import acquire_images, import_downloads, live_di
 
 
 class FakeClient:
+    hosts: ClassVar[set[str]] = {"example.org"}
+
+    def __init__(self):
+        self.fetched = []
+
     def get(self, url):
         if url.endswith(".jpg"):
             stream = io.BytesIO()
@@ -14,6 +20,7 @@ class FakeClient:
         return b'<img src="/test.jpg">', "text/html"
 
     def fetch(self, url, path):
+        self.fetched.append(url)
         body, mime = self.get(url)
         path.write_bytes(body)
         return {"bytes": len(body), "content_type": mime, "final_url": url, "resumed": False}
@@ -43,3 +50,14 @@ def test_cache_reuse(tmp_path):
     assert second[0]["status"] == "cached"
     assert second[0]["sha256"] == first[0]["sha256"]
     assert import_downloads(folder) == 1
+
+
+def test_unapproved_host_is_never_attempted(tmp_path):
+    catalog = {"machine": {"id": "demo"}, "candidates": [
+        {"url": "https://cdn.example.net/a.jpg", "kind": "image", "sources": []},
+        {"url": "https://example.org/b.jpg", "kind": "image", "sources": []},
+    ]}
+    client = FakeClient()
+    records = acquire_images(tmp_path / "workspace", catalog, client, limit=1)
+    assert [record["url"] for record in records] == ["https://example.org/b.jpg"]
+    assert client.fetched == ["https://example.org/b.jpg"]

@@ -3,7 +3,9 @@
 import json
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlsplit
 
+from pinball_assets.acquisition import host_approved
 from pinball_assets.discovery import normalize_url
 
 
@@ -23,7 +25,7 @@ def curate(catalog: dict, include=(), exclude=()) -> dict:
     return catalog
 
 
-def acquisition_summary(folder: Path) -> dict:
+def acquisition_summary(folder: Path, hosts=()) -> dict:
     metadata = folder / "metadata"
     catalog_path = metadata / "discovery.json"
     history_path = metadata / "acquisition.json"
@@ -34,11 +36,14 @@ def acquisition_summary(folder: Path) -> dict:
     eligible = [c for c in candidates if c["kind"] == "image"
                 and not c.get("excluded") and c.get("permission") != "denied"]
     statuses = Counter(latest.get(c["url"], {}).get("status", "pending") for c in eligible)
+    unapproved = [c for c in eligible if not host_approved(c["url"], hosts)]
     return {
         "candidates": len(candidates),
         "eligible_images": len(eligible),
         "excluded": sum(bool(c.get("excluded")) for c in candidates),
         "statuses": dict(sorted(statuses.items())),
+        "unapproved_images": len(unapproved),
+        "unapproved_hosts": sorted({urlsplit(c["url"]).hostname for c in unapproved}),
         "unique_downloads": len({r["sha256"] for r in history if r.get("sha256")}),
         "failures": [r for r in latest.values() if r["status"] == "failed"],
     }

@@ -4,6 +4,7 @@ import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PIL import Image
 
@@ -12,6 +13,11 @@ from pinball_assets.discovery import discover, merge_catalog
 
 EXTENSIONS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "TIFF": ".tiff",
               "GIF": ".gif", "BMP": ".bmp"}
+
+
+def host_approved(url: str, hosts) -> bool:
+    """Candidates on hosts the operator has not approved are never attempted."""
+    return urlsplit(url).hostname in {host.lower() for host in hosts}
 
 
 def live_discover(config, client, folder: Path):
@@ -68,6 +74,10 @@ def acquire_images(folder: Path, catalog: dict, client, limit=50, refresh=False)
 
     candidates = [c for c in catalog["candidates"] if c["kind"] == "image"
                   and c.get("permission") != "denied" and not c.get("excluded")]
+    approved = getattr(client, "hosts", None)
+    if approved:
+        # Never spend the attempt limit or a request on an unapproved host.
+        candidates = [c for c in candidates if host_approved(c["url"], approved)]
     def rank(candidate):
         widths = [
             int(s["evidence"][:-1]) for s in candidate["sources"]

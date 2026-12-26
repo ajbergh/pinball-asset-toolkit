@@ -14,6 +14,8 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 2 follow-up (resumable downloads):** stream image fetches into per-URL `.part` files, resume with a `Range` request after an incomplete body, restart when the server ignores `Range`, keep the partial for later runs, and discard corrupted or oversized partials. Cover truncation recovery and retained partials with fixture-server tests.
 
+**Phase 2 follow-up (approved-host filtering and acceptance):** skip candidates on hosts outside `source_policy.approved_hosts` before any request, report them via `unapproved_images` / `unapproved_hosts`, and record a real bounded acceptance run in `docs/ACCEPTANCE_RUNS.md` using a network-enabled config kept outside version control.
+
 ## PR 3 — Perceptual dedup / quality
 
 > Implement Phase 3 with a reviewed set of benign fixture images, pHash/dHash, exposure and sharpness scoring, false-positive safeguards and deterministic highest-quality selection; retain unique viewpoints. Benchmark and document limitations. Open PR after tests.
