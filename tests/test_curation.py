@@ -33,3 +33,15 @@ def test_reject_private_dns(monkeypatch):
     ])
     with pytest.raises(ValueError):
         PublicClient(["example.org"]).validate("https://example.org/a")
+
+
+def test_summary_reports_unapproved_hosts(tmp_path):
+    catalog = {"machine": {"id": "demo"}, "schema_version": 1, "candidates": [
+        {"url": "https://cdn.example.net/a.jpg", "kind": "image", "sources": []},
+        {"url": "https://example.org/b.jpg", "kind": "image", "sources": []},
+    ]}
+    write_discovery(tmp_path, catalog)
+    summary = acquisition_summary(tmp_path, hosts=["example.org"])
+    assert summary["unapproved_images"] == 1
+    assert summary["unapproved_hosts"] == ["cdn.example.net"]
+    assert summary["statuses"] == {"pending": 2}

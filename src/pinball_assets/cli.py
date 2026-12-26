@@ -49,7 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "download" and args.dry_run:
         parser.error("--dry-run is only supported for discovery")
     if args.command == "acquisition-report":
-        print(json.dumps(acquisition_summary(folder), indent=2))
+        hosts = config.get("source_policy", {}).get("approved_hosts", [])
+        print(json.dumps(acquisition_summary(folder, hosts), indent=2))
         return 0
     if args.command == "curate":
         path = folder / "metadata" / "discovery.json"
