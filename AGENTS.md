@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository implements a reusable pinball image reference toolkit. Start with README.md, ROADMAP.md and docs/ARCHITECTURE.md. Preserve original bytes; do not fabricate or invent copyrighted art hidden by playfield assemblies.
+This repository implements a reusable pinball image reference toolkit. Start with README.md, ROADMAP.md and docs/ARCHITECTURE.md; operator how-tos (getting started, collection, processing, UI, publishing) live in docs/README.md. Preserve original bytes; do not fabricate or invent copyrighted art hidden by playfield assemblies.
 
 ## Working rules
 - Follow the roadmap incrementally. Do not claim features implemented before tests prove them.
