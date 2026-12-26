@@ -84,3 +84,48 @@ def test_structured_gallery_metadata(tmp_path):
         "https://example.org/full.png", "https://example.org/other.jpg",
     }
     assert images["https://example.org/full.png"]["sources"][0]["priority"] == 10
+
+
+def test_catalog_schema_and_coverage(tmp_path):
+    import json
+
+    from pinball_assets.discovery import catalog_coverage, validate_catalog, write_discovery
+
+    config = {"machine": {"id": "demo", "name": "Demo"}, "discovery": {"seeds": [
+        {"url": "https://example.org/gallery", "priority": 10},
+    ]}}
+    page = tmp_path / "gallery.html"
+    page.write_text('<img src="/a.jpg"><a href="/manual.pdf">m</a>', encoding="utf-8")
+    catalog = discover(config, page, "https://example.org/gallery")
+    validate_catalog(catalog)
+    path = write_discovery(tmp_path, catalog)
+    assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 1
+    coverage = catalog_coverage(catalog)
+    assert coverage["candidates"] == 3
+    assert coverage["by_kind"] == {"document": 1, "image": 1, "page": 1}
+    assert coverage["by_permission"] == {"unknown": 3}
+    assert coverage["hosts"] == 1
+    assert coverage["source_pages"] == 1
+    assert coverage["without_sources"] == 0
+    assert coverage["excluded"] == 0
+
+
+@pytest.mark.parametrize("catalog, message", [
+    ({"schema_version": 1, "machine": {"id": "demo"},
+      "candidates": [{"url": "https://example.org/a.jpg", "kind": "video"}]},
+     "not one of"),
+    ({"schema_version": 2, "machine": {"id": "demo"}, "candidates": []},
+     "schema version"),
+    ({"schema_version": 1, "machine": {"id": "demo"}, "candidates": [{"kind": "image"}]},
+     "missing required property url"),
+    ({"schema_version": 1, "machine": {"id": "demo"},
+      "candidates": [{"url": "https://example.org/a.jpg", "kind": "image",
+                      "sources": [{"page_url": "https://example.org"}]}]},
+     "missing required property edition"),
+])
+def test_write_discovery_rejects_invalid_catalog(tmp_path, catalog, message):
+    from pinball_assets.discovery import write_discovery
+
+    with pytest.raises(ValueError, match=message):
+        write_discovery(tmp_path, catalog)
+    assert not (tmp_path / "metadata" / "discovery.json").exists()

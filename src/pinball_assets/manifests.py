@@ -19,6 +19,7 @@ SCHEMA_DIR = resource_dir("schemas")
 SCHEMA_FILES = {
     "asset-manifest": "asset-manifest.v1.schema.json",
     "playfield-map": "playfield-map.v1.schema.json",
+    "discovery-catalog": "discovery-catalog.v1.schema.json",
 }
 TYPE_CHECKS = {
     "object": dict,
