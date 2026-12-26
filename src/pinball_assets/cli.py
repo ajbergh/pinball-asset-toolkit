@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from pinball_assets.acquisition import acquire_images, import_downloads, live_discover
+from pinball_assets.browser import build_browser
 from pinball_assets.composite import compose, write_composite
 from pinball_assets.core import (
     ingest,
@@ -33,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze", "rectify", "parts", "composite", "manifest"]
+                            "analyze", "rectify", "parts", "composite", "manifest", "browser"]
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -102,6 +103,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "manifest":
         outputs = write_manifests(folder, config)
         print(json.dumps({kind: path.name for kind, path in outputs.items()}, indent=2))
+        return 0
+    if args.command == "browser":
+        result = build_browser(folder, config)
+        print(json.dumps({"cards": result["cards"], "links_checked": result["links"]["checked"],
+                          "broken_links": result["links"]["broken"]}, indent=2))
+        print(f"Created {folder / result['page']}")
         return 0
     client = None
     if args.live or args.command == "download":

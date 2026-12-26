@@ -69,6 +69,14 @@ rectified asset and normalized placements with `uncertainty`. Validation uses th
 subset validator in `manifests.py`; the schemas remain the documented contract for external
 consumers such as VPX-MCP.
 
+## Offline browser output (v1)
+
+`browser/index.html` is self-contained: inline CSS and JS, no external URLs, thumbnails in
+`browser/thumbs/` and links to workspace files relative to the page. `metadata/browser.json`
+records `schema_version`, `machine.id`, `page`, `cards` and the link check result (`checked`,
+`broken`, `external`). The build fails when any `src`/`href` escapes the workspace, is missing or is
+external, so the page stays valid after the ZIP is extracted elsewhere.
+
 ## Security / legal
 
 Workspace paths must be relative and not traverse parent directories. Source material is copied; it is never modified in place. Outputs are under a Git-ignored location. Third-party licenses must be investigated before distribution. ZIP packaging does not confer distribution rights.
