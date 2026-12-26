@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "manufacturer": "Stern",
+  "platform": "SPIKE 3",
+  "fetched_at": "2026-12-26",
+  "source": "Stern Pinball press releases and game pages; Pinball News reveal articles; released-game index from sternpinball.com/games (Plasmic CMS gamePage rows)",
+  "note": "Curated list of released Stern Pinball machines on the SPIKE 3 platform. Quotes are normalised from the source HTML (apostrophes fixed) and only the sentence fragment that names the platform is kept. 'confirmed' means a Stern Pinball press release or game page states SPIKE 3 for that title; 'unconfirmed' means the title was released after SPIKE 3 launched (Star Wars: Fall of the Empire, September 2025) but no published SPIKE 3 statement was found in Stern's press release, game page or Pinball News coverage. Stern's 18.5-inch playfield display is described in Stern's releases as a SPIKE 3 feature. No VPMU ROM sets exist for these titles, so they carry no VPMU set codes. Trademarks belong to their owners.",
+  "machines": [
+    {
+      "id": "ac-dc-remastered",
+      "title": "AC/DC Remastered",
+      "platform": "SPIKE 3",
+      "platform_status": "confirmed",
+      "release_date": "2026-10-14",
+      "game_url": "https://www.sternpinball.com/game/ac-dc-remastered/",
+      "evidence": [
+        {
+          "url": "https://www.sternpinball.com/2026/10/15/back-in-black-back-in-action-with-ac-dc-remastered-by-stern-pinball/",
+          "quote": "In AC/DC Remastered by Stern Pinball, players will experience an updated and enhanced version of the pinball classic, fully integrated on the SPIKE 3 platform."
+        },
+        {
+          "url": "https://www.sternpinball.com/2026/10/15/back-in-black-back-in-action-with-ac-dc-remastered-by-stern-pinball/",
+          "quote": "Live concert footage and classic music videos spanning the history of the legendary band come to life on an 18.5-inch high-resolution SPIKE 3 display"
+        }
+      ]
+    },
+    {
+      "id": "fallout",
+      "title": "Fallout",
+      "platform": "SPIKE 3",
+      "platform_status": "unconfirmed",
+      "release_date": "2026-09-13",
+      "game_url": "https://www.sternpinball.com/game/fallout/",
+      "evidence": [],
+      "note": "Released after SPIKE 3 launched with Star Wars: Fall of the Empire (September 2025). No SPIKE 3 statement found in Stern's press release (2026-09-03), game page or Pinball News coverage; the Stern manual PDF lives on wp.sternpinball.com, whose TLS chain could not be verified from this environment."
+    },
+    {
+      "id": "transformers-more-than-meets-the-eye",
+      "title": "TRANSFORMERS: More Than Meets the Eye",
+      "platform": "SPIKE 3",
+      "platform_status": "unconfirmed",
+      "release_date": "2026-05-06",
+      "game_url": "https://www.sternpinball.com/game/transformers-more-than-meets-the-eye/",
+      "evidence": [],
+      "note": "Released after SPIKE 3 launched with Star Wars: Fall of the Empire (September 2025). No SPIKE 3 statement found in Stern's press release (2026-05-20), game page or Pinball News coverage."
+    },
+    {
+      "id": "pokemon",
+      "title": "Pokémon",
+      "platform": "SPIKE 3",
+      "platform_status": "confirmed",
+      "release_date": "2026-02-13",
+      "game_url": "https://www.sternpinball.com/game/pokemon/",
+      "evidence": [
+        {
+          "url": "https://www.sternpinball.com/2026/02/13/become-a-top-pokemon-trainer-with-stern-pinballs-newest-line-of-machines/",
+          "quote": "Powered by Stern's SPIKE 3 technology, this dynamic machine brings the thrill of catching, battling rivals and training Pokémon in the silverball arena for the very first time."
+        }
+      ]
+    },
+    {
+      "id": "the-walking-dead-remastered",
+      "title": "The Walking Dead Remastered",
+      "platform": "SPIKE 3",
+      "platform_status": "confirmed",
+      "release_date": "2025-11-05",
+      "game_url": "https://www.sternpinball.com/game/the-walking-dead-remastered/",
+      "evidence": [
+        {
+          "url": "https://www.sternpinball.com/2025/11/04/fight-the-dead-fear-the-living-in-the-walking-dead-remastered-stern-pinballs-newest-pinball-machine/",
+          "quote": "The Walking Dead Remastered features Stern's next-generation SPIKE 3 technology platform, which includes a larger 18.5\" full HD display with true color depth"
+        },
+        {
+          "url": "https://www.pinballnews.com/site/2025/11/04/the-walking-dead-remastered-revealed/",
+          "quote": "The Walking Dead Remastered runs on the new SPIKE 3 board system"
+        }
+      ]
+    },
+    {
+      "id": "star-wars-fall-of-the-empire",
+      "title": "Star Wars: Fall of the Empire",
+      "platform": "SPIKE 3",
+      "platform_status": "confirmed",
+      "release_date": "2025-09-02",
+      "game_url": "https://www.sternpinball.com/game/star-wars-fall-of-the-empire/",
+      "evidence": [
+        {
+          "url": "https://www.sternpinball.com/2025/09/12/stern-pinball-announces-star-wars-fall-of-the-empire-the-newest-line-of-star-wars-inspired-pinball-machines/",
+          "quote": "The Star Wars: Fall of the Empire pinball games launch on Stern's next-generation SPIKE 3 technology platform, which includes a larger 18.5\" full HD display with true color depth"
+        },
+        {
+          "url": "https://www.pinballnews.com/site/2025/09/12/star-wars-fall-of-the-empire-revealed/",
+          "quote": "This is Stern's first 'cornerstone' game to use the company's new Spike 3 controller board."
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list with editable search URLs, gallery and rectify helper. Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, the MCP service, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper. Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, the MCP service, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -117,18 +117,33 @@ Each asset card shows processed and original thumbnails, links to the original, 
 
 Every `src`/`href` is verified during the build: links must stay inside the workspace and resolve to existing files, and any external URL is reported, so a broken or unsafe reference fails the command instead of shipping a broken page. `verify_links` can be run independently to re-check a page. `metadata/browser.json` records card and link counts.
 
-## Local UI (VPMU machine picker)
+## Local UI (VPMU and Stern SPIKE 3 machine picker)
 
 `pinball-assets ui --port 8000` starts a loopback-only (`127.0.0.1`) web UI and prints its URL. It is a small front end over the same pipeline:
 
-- **Machine dropdown** - every machine in the bundled VPMU snapshot (50 machines, 103 ROM sets across Stern SPIKE 2, Chicago Gaming, Pedretti Gaming, Spooky Pinball, American Pinball and Dutch Pinball), grouped by manufacturer. The snapshot is factual metadata parsed from the VPMU README (`data/vpmu-machines.json`, with source URL, SHA-256 and date) and refreshed with `python tools/update_vpmu_machines.py`. No ROMs or VPMU code are included.
+- **Machine dropdown** - every machine in the bundled VPMU snapshot (50 machines, 103 ROM sets across Stern SPIKE 2, Chicago Gaming, Pedretti Gaming, Spooky Pinball, American Pinball and Dutch Pinball), grouped by manufacturer, plus the six released Stern SPIKE 3 machines tracked in `data/stern-spike3-machines.json` (see below). The snapshot is factual metadata parsed from the VPMU README (`data/vpmu-machines.json`, with source URL, SHA-256 and date) and refreshed with `python tools/update_vpmu_machines.py`. No ROMs or VPMU code are included.
 - **Editable search URLs and approved hosts** - per-machine working state is stored in `cache/ui/<machine-id>.yaml` (Git-ignored) and the workspace is `output/<machine-id>`. Page URLs are scanned for image links; URLs ending in an image suffix become image candidates directly. Invalid URLs, host names and years are rejected with a message in the status panel.
 - **Network opt-in** - live requests stay disabled until the checkbox is ticked and saved; when enabled they still go through `PublicClient` (approved hosts only, robots.txt, crawl delay, retries, resume).
 - **Buttons** - Save, Discover images, Download (with limit), Process & analyze. The status panel lists summaries, per-URL records and every error in red.
 - **Collected images gallery** - thumbnails of the workspace's processed/rectified images with dimensions, source host, sharpness and badges (rectified, representative, licence unknown).
 - **Rectify helper** - pick an asset to see a labelled coordinate grid, enter four corners as `x,y` lines plus a target size, and the result (or the refusal reason) is shown immediately.
 
-The server exposes only `/`, `/api/machines`, `/api/machine`, `/api/run`, `/api/rectify`, `/api/image` and `/api/grid`; image paths are confined to the selected workspace and paths that escape it are rejected.
+The server exposes only `/`, `/api/machines`, `/api/machine`, `/api/run`, `/api/rectify`, `/api/image` and `/api/grid`; image paths are confined to the selected workspace and paths that escape it are rejected. `/api/machines` also returns the curated SPIKE 3 provenance (`stern_spike3`: source, date, note and confirmed/unconfirmed counts).
+
+### Stern SPIKE 3 releases
+
+VPMU emulates Stern's SPIKE 2 platform, so its README lists nothing newer. Stern's SPIKE 3 titles are tracked separately in `data/stern-spike3-machines.json`, and `machines.py` merges them into the UI dropdown as **Stern (SPIKE 3)** and **Stern (SPIKE 3, unconfirmed)** groups:
+
+| Title | Release | Platform evidence |
+| --- | --- | --- |
+| Star Wars: Fall of the Empire | 2025-09-02 | Stern release 2025-09-12: "launch on Stern's next-generation SPIKE 3 technology platform"; Pinball News calls it the first cornerstone game with the new Spike 3 controller board |
+| The Walking Dead Remastered | 2025-11-05 | Stern release 2025-11-04: "features Stern's next-generation SPIKE 3 technology platform" |
+| Pokémon | 2026-02-13 | Stern release 2026-02-13: "Powered by Stern's SPIKE 3 technology" |
+| AC/DC Remastered | 2026-10-14 | Stern release 2026-10-15: "fully integrated on the SPIKE 3 platform" |
+| Fallout | 2026-09-13 | released after SPIKE 3 launched; no published SPIKE 3 statement found (grouped as unconfirmed) |
+| TRANSFORMERS: More Than Meets the Eye | 2026-05-06 | released after SPIKE 3 launched; no published SPIKE 3 statement found (grouped as unconfirmed) |
+
+Each confirmed entry stores the quoted evidence URL and sentence fragment in the JSON file; `machines.py` rejects a confirmed entry without HTTP(S) evidence that names SPIKE 3, an unconfirmed entry without an explanatory note, and entries not ordered newest-first. Selecting a machine in the UI logs its platform evidence (or the unconfirmed note) in the status panel. These titles have no VPMU set codes, so they show no set count; their workspaces are `output/<machine-id>`. The list is curated (not scraped) and dated (`fetched_at` in the file) because Stern's press releases are the source of record. `pinball-assets info` reports the SPIKE 3 confirmed/unconfirmed counts next to the VPMU snapshot counts.
 
 ## Scripts
 
@@ -142,7 +157,7 @@ pwsh -File scripts\start-ui.ps1 -FromExe   # same, using the built dist\pinball-
 
 `start-ui.ps1` prefers `dist\pinball-assets.exe` when `-FromExe` is passed, otherwise `.venv\Scripts\pinball-assets.exe`, otherwise `.venv\Scripts\python.exe -m pinball_assets`; `-Port` changes the loopback port (default 8000) and `-OpenBrowser` opens the page once the server starts. Ctrl+C stops it.
 
-A built executable is frozen-aware: read-only resources are read from the bundle, while `output/` and `cache/` are written beside the executable. `pinball-assets info` prints the resolved bundle and working roots, the VPMU snapshot counts and the bundled schemas.
+A built executable is frozen-aware: read-only resources are read from the bundle, while `output/` and `cache/` are written beside the executable. `pinball-assets info` prints the resolved bundle and working roots, the VPMU snapshot counts, the Stern SPIKE 3 confirmed/unconfirmed counts and the bundled schemas.
 
 ## Responsible acquisition
 

@@ -60,6 +60,12 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Implementation note:** `vpmu.py` + `data/vpmu-machines.json` (50 machines / 103 sets, refresh tool in `tools/`) and `ui.py` + the `ui` CLI command implement the above. The MCP interface itself is still open.
 
+## Stern SPIKE 3 releases in the machine list
+
+> Add the currently released Stern Pinball SPIKE 3 games to the UI machine list without mixing them with the VPMU (SPIKE 2) snapshot: keep the cited platform evidence in a curated data file, show confirmed and unconfirmed titles in separate dropdown groups, and never state SPIKE 3 for a title whose published material does not.
+
+**Implementation note:** `data/stern-spike3-machines.json` lists the six released titles (newest first) with `release_date`, `game_url` and per-title evidence URLs/quotes taken from Stern Pinball press releases and Pinball News reveals. Four are `platform_status: confirmed` — Star Wars: Fall of the Empire (first SPIKE 3 cornerstone game, 2025-09), The Walking Dead Remastered (2025-11), Pokémon (2026-02), AC/DC Remastered (2026-10). Fallout (2026-09) and TRANSFORMERS: More Than Meets the Eye (2026-05) were released after SPIKE 3 launched but no published SPIKE 3 statement was found (press release, game page, Pinball News coverage; Stern's manual PDFs live on `wp.sternpinball.com`, whose TLS chain could not be verified here), so they are `unconfirmed` with a note. `machines.py` validates the file and merges it with the VPMU snapshot into one ordered list; `ui.py` exposes `platform_status`, `release_date`, `evidence` and `note`, groups the dropdown as `Stern (SPIKE 3)` / `Stern (SPIKE 3, unconfirmed)` and logs the citation when a machine is selected. Tests: `tests/test_machines.py`, `tests/test_ui.py`, `tests/test_core.py` (`info`).
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.
