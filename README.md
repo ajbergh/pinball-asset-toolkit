@@ -2,7 +2,7 @@
 
 A reusable, provenance-first research and image-processing toolkit for pinball table recreation. The long-term goal is to discover permitted reference material, create playfield/component image assets, and export structured references consumable by VPX-MCP.
 
-**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces. Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, VPX-MCP interoperability and multi-machine qualification remain roadmap work.
+**Status:** local inventory, acquisition, processing and archive CLI, permission-aware live discovery and acquisition (Phases 1-2), an offline perceptual QA / near-duplicate pass (Phase 3), manual-landmark perspective rectification (Phase 4), manual-annotation component region crops (Phase 5), manual-placement coverage compositing with provenance maps (Phase 6), schema-validated versioned manifests with a normalized coordinate registry (Phase 8, dimensions unverified), a self-contained offline asset browser (Phase 9), and a loopback web UI over the VPMU machine list and released Stern SPIKE 3 machines with editable search URLs, gallery and rectify helper, plus a read-only MCP service over the machine list and workspaces and a multi-machine portfolio/qualification view (Phase 12 start). Automatic boundary detection, automatic component segmentation, multi-photo feature matching, video/document research, VPX-MCP interoperability and multi-machine qualification with real photographs remain roadmap work.
 
 ## Quick start (Python 3.11+)
 
@@ -173,6 +173,15 @@ Every tool is addressed by machine id and resolved under the output root; no too
 '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' |
   pinball-assets mcp
 ```
+
+## Multi-machine portfolio (Phase 12 start)
+
+`pinball-assets portfolio [--output-root <dir>]` scans every machine workspace under the output root (default `output/`, any directory with `metadata/assets.json`) and writes a reproducible cross-machine view:
+
+- `portfolio/portfolio.json` - one qualification record per workspace: known machine id/title/manufacturer/platform (workspace aliases such as `stern-acdc-remastered` → AC/DC Remastered are resolved), asset/processed counts, rectified and exported-part counts, quality clusters/representatives, composite coverage, manifest presence + schema validity + SHA-256, browser cards/contact sheets/broken links, overlay count, whether originals still match their recorded SHA-256, the representative thumbnail path, a `qualified` flag and an `issues` list (missing stages, invalid manifests, broken browser links, unknown licences).
+- `portfolio/index.html` - a self-contained page (inline CSS, no external URLs, light/dark theme) with one card per machine, the issue list and relative links to each machine's offline browser, manifests and overlays. Every `src`/`href` is verified to stay inside the output root and to exist before the JSON is written.
+
+The real AC/DC Remastered workspace (57 assets) reports valid manifests, 57 browser cards with 5 contact sheets and no broken links, overlays built, and four open issues: no rectification report, no parts report, no composite built and 57 assets with unknown licence. Multi-machine qualification with real photographs of the other Phase 12 machines still depends on operator-supplied material.
 
 ## Scripts
 

@@ -91,6 +91,19 @@ linked from the page. `metadata/browser.json` records `schema_version`, `machine
 fails when any `src`/`href` escapes the workspace, is missing or is external, so the page stays
 valid after the ZIP is extracted elsewhere.
 
+## Portfolio output (v1)
+
+`pinball-assets portfolio [--output-root <dir>]` scans directories under the output root that hold
+`metadata/assets.json` and writes `portfolio/portfolio.json` plus a self-contained
+`portfolio/index.html` (inline CSS, relative links only). Each machine record carries its identity
+(id, known flag, title, manufacturer, platform; workspace aliases resolved), asset/processed/
+rectified/part counts, quality clusters/representatives, composite coverage, manifest presence,
+schema validity and SHA-256, browser cards/contact sheets/broken links, overlay count, original
+SHA-256 integrity, representative thumbnail path, `qualified` and an `issues` list. Links on the
+page are verified against the output root (`verify_links(..., root=...)`), the JSON is written only
+after link verification succeeds, and the record aggregates existing metadata only. A workspace
+named `portfolio` that has `metadata/assets.json` is rejected to avoid clobbering.
+
 ## Local UI service (v1)
 
 `pinball-assets ui` runs a loopback-only `ThreadingHTTPServer` (`127.0.0.1`; other bind hosts are
