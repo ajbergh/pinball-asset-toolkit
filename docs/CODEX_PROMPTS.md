@@ -54,6 +54,12 @@ Use one phase per branch and PR. Keep the roadmap and docs synchronized. Complet
 
 **Phase 9 implementation note:** `browser.py` and the `browser` command generate `browser/index.html`, thumbnails and `metadata/browser.json`, with `verify_links` enforcing workspace-relative, existing links only. Separate contact-sheet files and multi-machine views remain open.
 
+## Local UI over the VPMU machine list
+
+> Start the Phase 11 service with a loopback-only UI: machine dropdown from a bundled VPMU README snapshot, editable per-machine search URLs and approved hosts, network opt-in, discover/download/process actions, visible errors, a gallery of collected images and an operator-landmark rectify helper. Keep filesystem access inside the per-machine workspace.
+
+**Implementation note:** `vpmu.py` + `data/vpmu-machines.json` (50 machines / 103 sets, refresh tool in `tools/`) and `ui.py` + the `ui` CLI command implement the above. The MCP interface itself is still open.
+
 ## Later phases
 
 Use ROADMAP.md phases 5–12 to derive narrowly scoped implementation PRs. Preserve original media, provenance, rights labeling, and measurement confidence. Never claim to have collected or reconstructed assets without a real execution report.

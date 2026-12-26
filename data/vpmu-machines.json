@@ -1,0 +1,876 @@
+{
+  "counts": {
+    "machines": 50,
+    "sets": 103
+  },
+  "fetched_at": "2026-12-26",
+  "machines": [
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.15.0",
+          "set": "aero_115h"
+        },
+        {
+          "detail": "Limited Edition 1.16.0",
+          "set": "aero_116h"
+        },
+        {
+          "detail": "Pro 1.15.0",
+          "set": "aero_115"
+        },
+        {
+          "detail": "Pro 1.16.0",
+          "set": "aero_116"
+        }
+      ],
+      "id": "aerosmith",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Aerosmith"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.10.0",
+          "set": "aiq_110h"
+        },
+        {
+          "detail": "Limited Edition 1.12.0",
+          "set": "aiq_112h"
+        },
+        {
+          "detail": "Pro 1.12.0",
+          "set": "aiq_112"
+        }
+      ],
+      "id": "avengers-infinity-quest",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Avengers: Infinity Quest"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.13.0",
+          "set": "bm66_113h"
+        },
+        {
+          "detail": "Limited Edition 1.14.0",
+          "set": "bm66_114h"
+        }
+      ],
+      "id": "batman-66",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Batman 66"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Iron Maiden: Legacy of the Beast Limited Edition 1.16.0 unofficial MOD",
+          "set": "beastie_116h"
+        },
+        {
+          "detail": "Iron Maiden: Legacy of the Beast Pro 1.16.0 unofficial MOD",
+          "set": "beastie_116"
+        }
+      ],
+      "id": "beastie-boys",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Beastie Boys"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.19.0",
+          "set": "bksor_119h"
+        },
+        {
+          "detail": "Pro 1.19.0",
+          "set": "bksor_119"
+        }
+      ],
+      "id": "black-knight-sword-of-rage",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Black Knight: Sword of Rage"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.16.0",
+          "set": "dpool_116h"
+        },
+        {
+          "detail": "Pro 1.16.0",
+          "set": "dpool_116"
+        }
+      ],
+      "id": "deadpool",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Deadpool"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.01.0",
+          "set": "dnd_101h"
+        },
+        {
+          "detail": "Limited Edition 1.10.0",
+          "set": "dnd_110h"
+        },
+        {
+          "detail": "Limited Edition 1.11.0",
+          "set": "dnd_111h"
+        },
+        {
+          "detail": "Pro 1.11.0",
+          "set": "dnd_111"
+        }
+      ],
+      "id": "dungeons-dragons",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Dungeons & Dragons"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.13.0",
+          "set": "ehoh_113h"
+        }
+      ],
+      "id": "elvira-s-house-of-horrors",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Elvira's House of Horrors"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.04.0",
+          "set": "ff_104h"
+        },
+        {
+          "detail": "Limited Edition 1.05.0",
+          "set": "ff_105h"
+        },
+        {
+          "detail": "Limited Edition 1.06.0",
+          "set": "ff_106h"
+        },
+        {
+          "detail": "Pro 1.04.0",
+          "set": "ff_104"
+        },
+        {
+          "detail": "Pro 1.05.0",
+          "set": "ff_105"
+        },
+        {
+          "detail": "Pro 1.06.0",
+          "set": "ff_106"
+        }
+      ],
+      "id": "foo-fighters",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Foo Fighters"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.14.0",
+          "set": "godzilla_114h"
+        },
+        {
+          "detail": "Limited Edition 1.15.0",
+          "set": "godzilla_115h"
+        },
+        {
+          "detail": "Limited Edition 1.16.0",
+          "set": "godzilla_116h"
+        },
+        {
+          "detail": "Limited Edition 1.17.0",
+          "set": "godzilla_117h"
+        },
+        {
+          "detail": "Pro 1.16.0",
+          "set": "godzilla_116"
+        },
+        {
+          "detail": "Pro 1.17.0",
+          "set": "godzilla_117"
+        }
+      ],
+      "id": "godzilla",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Godzilla"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.15.0",
+          "set": "gotg_115h"
+        },
+        {
+          "detail": "Pro 1.15.0",
+          "set": "gotg_115"
+        }
+      ],
+      "id": "guardians-of-the-galaxy",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Guardians of the Galaxy"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.17.0",
+          "set": "iron_117h"
+        },
+        {
+          "detail": "Limited Edition 1.18.0",
+          "set": "iron_118h"
+        },
+        {
+          "detail": "Pro 1.18.0",
+          "set": "iron_118"
+        }
+      ],
+      "id": "iron-maiden-legacy-of-the-beast",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Iron Maiden: Legacy of the Beast"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.02.0",
+          "set": "jaws_102h"
+        },
+        {
+          "detail": "Pro 1.02.0",
+          "set": "jaws_102"
+        }
+      ],
+      "id": "jaws",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "JAWS"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.06.0",
+          "set": "jb007_106h"
+        },
+        {
+          "detail": "Pro 1.06.0",
+          "set": "jb007_106"
+        }
+      ],
+      "id": "james-bond-007",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "James Bond 007"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.11.0",
+          "set": "jb60_111h"
+        }
+      ],
+      "id": "james-bond-007-60th-anniversary",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "James Bond 007 60th Anniversary"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.02.0",
+          "set": "jw_102h"
+        },
+        {
+          "detail": "Pro 1.02.0",
+          "set": "jw_102"
+        }
+      ],
+      "id": "john-wick",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "John Wick"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Home Edition 1.05.0",
+          "set": "jpark_105e"
+        },
+        {
+          "detail": "Limited Edition 1.15.0, unofficial custom assets MOD",
+          "set": "jpark_115hc"
+        },
+        {
+          "detail": "Limited Edition 1.16.0",
+          "set": "jpark_116h"
+        },
+        {
+          "detail": "Pro 1.16.0",
+          "set": "jpark_116"
+        }
+      ],
+      "id": "jurassic-park",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Jurassic Park"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 0.97.0",
+          "set": "kkong_097h"
+        },
+        {
+          "detail": "Limited Edition 1.00.0",
+          "set": "kkong_100h"
+        },
+        {
+          "detail": "Limited Edition 1.01.0",
+          "set": "kkong_101h"
+        },
+        {
+          "detail": "Limited Edition 1.03.0",
+          "set": "kkong_103h"
+        },
+        {
+          "detail": "Pro 1.01.0",
+          "set": "kkong_101"
+        },
+        {
+          "detail": "Pro 1.03.0",
+          "set": "kkong_103"
+        }
+      ],
+      "id": "king-kong-myth-of-terror-island",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "King Kong: Myth of Terror Island"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.22.0",
+          "set": "lz_122h"
+        },
+        {
+          "detail": "Pro 1.22.0",
+          "set": "lz_122"
+        }
+      ],
+      "id": "led-zeppelin",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Led Zeppelin"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.04.0",
+          "set": "mtlr_104h"
+        },
+        {
+          "detail": "Limited Edition 1.05.0",
+          "set": "mtlr_105h"
+        }
+      ],
+      "id": "metallica-remastered",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Metallica Remastered"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.19.0",
+          "set": "rush_119h"
+        },
+        {
+          "detail": "Pro 1.19.0",
+          "set": "rush_119"
+        }
+      ],
+      "id": "rush",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Rush"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Home Edition 1.10.0",
+          "set": "swars_110e"
+        },
+        {
+          "detail": "Limited Edition 1.31.0",
+          "set": "swars_131h"
+        },
+        {
+          "detail": "Pro 1.31.0",
+          "set": "swars_131"
+        }
+      ],
+      "id": "star-wars",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Star Wars"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.12.0",
+          "set": "stle_112h"
+        },
+        {
+          "detail": "Limited Edition 1.13.0",
+          "set": "stle_113h"
+        },
+        {
+          "detail": "Pro 1.13.0",
+          "set": "stp_113"
+        }
+      ],
+      "id": "stranger-things",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Stranger Things"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.59.0",
+          "set": "tmnt_159h"
+        },
+        {
+          "detail": "Pro 1.59.0",
+          "set": "tmnt_159"
+        }
+      ],
+      "id": "teenage-mutant-ninja-turtles",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Teenage Mutant Ninja Turtles"
+    },
+    {
+      "entries": [
+        {
+          "detail": "1.28.0",
+          "set": "beatles_128h"
+        },
+        {
+          "detail": "1.29.0",
+          "set": "beatles_129h"
+        }
+      ],
+      "id": "the-beatles",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "The Beatles"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.45.0",
+          "set": "mando_145h"
+        },
+        {
+          "detail": "Pro 1.45.0",
+          "set": "mando_145"
+        }
+      ],
+      "id": "the-mandalorian",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "The Mandalorian"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.28.0",
+          "set": "munsters_128h"
+        },
+        {
+          "detail": "Pro 1.28.0",
+          "set": "munsters_128"
+        }
+      ],
+      "id": "the-munsters",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "The Munsters"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 0.98.0",
+          "set": "uxm_098h"
+        },
+        {
+          "detail": "Limited Edition 0.98.0, unofficial Animated Series MOD",
+          "set": "uxm_098hc"
+        },
+        {
+          "detail": "Pro 0.98.0",
+          "set": "uxm_098"
+        },
+        {
+          "detail": "Pro 0.98.0, unofficial Animated Series MOD",
+          "set": "uxm_098c"
+        }
+      ],
+      "id": "the-uncanny-x-men",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "The Uncanny X-Men"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Limited Edition 1.07.0",
+          "set": "venom_107h"
+        },
+        {
+          "detail": "Pro 1.07.0",
+          "set": "venom_107"
+        }
+      ],
+      "id": "venom",
+      "manufacturer": "Stern",
+      "manufacturer_heading": "Stern SPIKE 2",
+      "platform": "SPIKE 2",
+      "title": "Venom"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Chicago Gaming remake, 1.0",
+          "set": "afmr_100"
+        }
+      ],
+      "id": "attack-from-mars",
+      "manufacturer": "Chicago Gaming",
+      "manufacturer_heading": "Chicago Gaming",
+      "platform": "",
+      "title": "Attack From Mars"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Chicago Gaming remake, 1.1.7 Saloon",
+          "set": "ccr_117"
+        },
+        {
+          "detail": "Chicago Gaming remake, 1.15 Saloon",
+          "set": "ccr_115"
+        }
+      ],
+      "id": "cactus-canyon",
+      "manufacturer": "Chicago Gaming",
+      "manufacturer_heading": "Chicago Gaming",
+      "platform": "",
+      "title": "Cactus Canyon"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Chicago Gaming remake, 3.0.0",
+          "set": "mmr_300"
+        }
+      ],
+      "id": "medieval-madness",
+      "manufacturer": "Chicago Gaming",
+      "manufacturer_heading": "Chicago Gaming",
+      "platform": "",
+      "title": "Medieval Madness"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Chicago Gaming remake, 1.0.3 B6",
+          "set": "mbr_103"
+        }
+      ],
+      "id": "monster-bash",
+      "manufacturer": "Chicago Gaming",
+      "manufacturer_heading": "Chicago Gaming",
+      "platform": "",
+      "title": "Monster Bash"
+    },
+    {
+      "entries": [
+        {
+          "detail": "1.02",
+          "set": "pulpf_102"
+        },
+        {
+          "detail": "1.04",
+          "set": "pulpf_104"
+        }
+      ],
+      "id": "pulp-fiction",
+      "manufacturer": "Chicago Gaming",
+      "manufacturer_heading": "Chicago Gaming",
+      "platform": "",
+      "title": "Pulp Fiction"
+    },
+    {
+      "entries": [
+        {
+          "detail": "1.1",
+          "set": "fh2_11"
+        }
+      ],
+      "id": "funhouse-2-0-rudy-s-nightmare",
+      "manufacturer": "Pedretti Gaming",
+      "manufacturer_heading": "Pedretti Gaming",
+      "platform": "",
+      "title": "FunHouse 2.0: Rudy's Nightmare"
+    },
+    {
+      "entries": [
+        {
+          "detail": "Pedretti remake, 0.9.92",
+          "set": "totanr_0992"
+        }
+      ],
+      "id": "tales-of-the-arabian-nights",
+      "manufacturer": "Pedretti Gaming",
+      "manufacturer_heading": "Pedretti Gaming",
+      "platform": "",
+      "title": "Tales of the Arabian Nights"
+    },
+    {
+      "entries": [
+        {
+          "detail": "0.70",
+          "set": "whirltc_070"
+        }
+      ],
+      "id": "whirlwind-total-chaos",
+      "manufacturer": "Pedretti Gaming",
+      "manufacturer_heading": "Pedretti Gaming",
+      "platform": "",
+      "title": "Whirlwind: Total Chaos"
+    },
+    {
+      "entries": [
+        {
+          "detail": "1.1.0.5",
+          "set": "acnc_1105"
+        }
+      ],
+      "id": "alice-cooper-s-nightmare-castle",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Alice Cooper's Nightmare Castle"
+    },
+    {
+      "entries": [
+        {
+          "detail": "2026.11.19",
+          "set": "beetlejuice_261119"
+        }
+      ],
+      "id": "beetlejuice",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Beetlejuice"
+    },
+    {
+      "entries": [
+        {
+          "detail": "2026.10.30",
+          "set": "evildead_261030"
+        }
+      ],
+      "id": "evil-dead",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Evil Dead"
+    },
+    {
+      "entries": [
+        {
+          "detail": "v1.19",
+          "set": "halloween_119"
+        }
+      ],
+      "id": "halloween",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Halloween"
+    },
+    {
+      "entries": [
+        {
+          "detail": "2026.10.16",
+          "set": "looney_261016"
+        }
+      ],
+      "id": "looney-tunes",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Looney Tunes"
+    },
+    {
+      "entries": [
+        {
+          "detail": "2023.03.22",
+          "set": "rickmorty_230322"
+        }
+      ],
+      "id": "rick-and-morty",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Rick and Morty"
+    },
+    {
+      "entries": [
+        {
+          "detail": "2026.09.30",
+          "set": "scooby_260930"
+        }
+      ],
+      "id": "scooby-doo-where-are-you",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Scooby-Doo, Where Are You!"
+    },
+    {
+      "entries": [
+        {
+          "detail": "v1.21",
+          "set": "tcm_121"
+        }
+      ],
+      "id": "texas-chainsaw-massacre",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Texas Chainsaw Massacre"
+    },
+    {
+      "entries": [
+        {
+          "detail": "v1.19",
+          "set": "ultraman_119"
+        }
+      ],
+      "id": "ultraman-kaiju-rumble",
+      "manufacturer": "Spooky Pinball",
+      "manufacturer_heading": "Spooky Pinball",
+      "platform": "",
+      "title": "Ultraman: Kaiju Rumble!"
+    },
+    {
+      "entries": [
+        {
+          "detail": "21.10.24",
+          "set": "hotwheels_211024"
+        }
+      ],
+      "id": "hot-wheels",
+      "manufacturer": "American Pinball",
+      "manufacturer_heading": "American Pinball",
+      "platform": "",
+      "title": "Hot Wheels"
+    },
+    {
+      "entries": [
+        {
+          "detail": "21.10.25",
+          "set": "houdini_211025"
+        }
+      ],
+      "id": "houdini",
+      "manufacturer": "American Pinball",
+      "manufacturer_heading": "American Pinball",
+      "platform": "",
+      "title": "Houdini"
+    },
+    {
+      "entries": [
+        {
+          "detail": "1.21",
+          "set": "bop2_121"
+        }
+      ],
+      "id": "bride-of-pinbot-2-0",
+      "manufacturer": "Dutch Pinball",
+      "manufacturer_heading": "Dutch Pinball",
+      "platform": "",
+      "title": "Bride of Pinbot 2.0"
+    },
+    {
+      "entries": [
+        {
+          "detail": "1.15",
+          "set": "tbl_115"
+        }
+      ],
+      "id": "the-big-lebowski",
+      "manufacturer": "Dutch Pinball",
+      "manufacturer_heading": "Dutch Pinball",
+      "platform": "",
+      "title": "The Big Lebowski"
+    }
+  ],
+  "note": "Factual machine and ROM-set list derived from the VPMU README. VPMU is an unofficial PinMAME derivative and is not affiliated with any manufacturer; no ROMs or VPMU code are included here.",
+  "schema_version": 1,
+  "source": "https://github.com/VPMUnleashed/vpmu (README.md, 'Supported machines' tables)",
+  "source_sha256": "f809317be9d32004e2434a033cf350b16759c96bc3746d8ecd11b3d06a488b62",
+  "source_url": "https://raw.githubusercontent.com/VPMUnleashed/vpmu/main/README.md"
+}

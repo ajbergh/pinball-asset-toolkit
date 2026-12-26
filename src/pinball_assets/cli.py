@@ -27,6 +27,21 @@ from pinball_assets.manifests import write_manifests
 from pinball_assets.parts import export_parts, write_parts
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
 from pinball_assets.quality import analyze, write_quality
+from pinball_assets.ui import create_server
+
+
+def _run_ui(port: int) -> int:
+    """Serve the local loopback UI until interrupted."""
+    server = create_server(port=port)
+    host, actual_port = server.server_address[:2]
+    print(f"Pinball Asset Toolkit UI: http://{host}:{actual_port}/  (Ctrl+C to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")
+    finally:
+        server.server_close()
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,9 +49,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze", "rectify", "parts", "composite", "manifest", "browser"]
+                            "analyze", "rectify", "parts", "composite", "manifest", "browser",
+                            "ui"]
     )
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
     parser.add_argument("--html", type=Path, help="Saved public HTML page")
     parser.add_argument("--page-url", help="Original URL of saved HTML")
@@ -48,7 +64,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--refresh", action="store_true", help="Refetch cached images")
     parser.add_argument("--include", action="append", default=[])
     parser.add_argument("--exclude", action="append", default=[])
+    parser.add_argument("--port", type=int, default=8000, help="Loopback port for the ui command")
     args = parser.parse_args(argv)
+    if args.command == "ui":
+        return _run_ui(args.port)
+    if args.config is None:
+        parser.error("--config is required for this command")
     config = load_config(args.config)
     folder = workspace_path(args.config, config)
     if args.live and args.html:
