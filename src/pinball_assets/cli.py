@@ -25,6 +25,7 @@ from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
 from pinball_assets.machines import stern_spike3_summary
 from pinball_assets.manifests import write_manifests
+from pinball_assets.mcp import serve_stdio
 from pinball_assets.parts import export_parts, write_parts
 from pinball_assets.paths import bundle_root, is_frozen, resource_dir, working_root
 from pinball_assets.providers import SavedHtmlProvider, SeedProvider
@@ -53,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
                             "analyze", "rectify", "parts", "composite", "manifest", "browser",
-                            "ui", "info"]
+                            "ui", "mcp", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -71,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "ui":
         return _run_ui(args.port)
+    if args.command == "mcp":
+        return serve_stdio()
     if args.command == "info":
         snapshot = load_snapshot()
         curated = stern_spike3_summary()
