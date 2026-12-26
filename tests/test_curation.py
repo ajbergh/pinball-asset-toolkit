@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from pinball_assets.curation import acquisition_summary, curate
@@ -45,3 +47,19 @@ def test_summary_reports_unapproved_hosts(tmp_path):
     assert summary["unapproved_images"] == 1
     assert summary["unapproved_hosts"] == ["cdn.example.net"]
     assert summary["statuses"] == {"pending": 2}
+
+
+def test_summary_separates_failures_of_excluded_candidates(tmp_path):
+    url = "https://example.org/a.jpg"
+    catalog = {"machine": {"id": "demo"}, "schema_version": 1,
+               "candidates": [{"url": url, "kind": "image", "sources": []}]}
+    curate(catalog, exclude=[url])
+    write_discovery(tmp_path, catalog, replace=True)
+    (tmp_path / "metadata" / "acquisition.json").write_text(
+        json.dumps([{"url": url, "status": "failed", "error": "boom"}]),
+        encoding="utf-8",
+    )
+    summary = acquisition_summary(tmp_path, hosts=["example.org"])
+    assert summary["failures"] == []
+    assert summary["inactive_failures"] == 1
+    assert summary["eligible_images"] == 0
