@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from pinball_assets.acquisition import acquire_images, import_downloads, live_discover
+from pinball_assets.align import align_workspace, write_alignment
 from pinball_assets.browser import build_browser
 from pinball_assets.composite import compose, write_composite
 from pinball_assets.core import (
@@ -56,8 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
-                            "analyze", "detect", "rectify", "parts", "composite", "manifest",
-                            "browser", "overlays", "portfolio", "ui", "mcp", "info"]
+                            "analyze", "align", "detect", "rectify", "parts", "composite",
+                            "manifest", "browser", "overlays", "portfolio", "ui", "mcp", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -77,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--threshold", type=float,
                         help="Confidence threshold for the detect command (default 0.6)")
     parser.add_argument("--asset", help="Asset id selector for the detect command")
+    parser.add_argument("--reference", help="Reference asset id for the align command")
     args = parser.parse_args(argv)
     if args.command == "ui":
         return _run_ui(args.port)
@@ -146,6 +148,12 @@ def main(argv: list[str] | None = None) -> int:
         detection_path = write_detection(folder, result)
         print(json.dumps(result["summary"], indent=2))
         print(f"Wrote {detection_path}")
+        return 0
+    if args.command == "align":
+        result = align_workspace(folder, reference=args.reference)
+        alignment_path = write_alignment(folder, result)
+        print(json.dumps(result["summary"], indent=2))
+        print(f"Wrote {alignment_path}")
         return 0
     if args.command == "parts":
         spec = config.get("components")

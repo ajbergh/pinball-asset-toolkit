@@ -42,6 +42,7 @@ STAGE_FILES = {
     "quality": "quality.json",
     "detection": "detection.json",
     "rectification": "rectification.json",
+    "alignment": "alignment.json",
     "parts": "parts.json",
     "composite": "composite.json",
     "asset_manifest": "asset-manifest.v1.json",
