@@ -21,15 +21,22 @@ The first implementation deliberately does not pretend to detect boundaries, ide
 ## Quality manifest (v1)
 
 `metadata/quality.json` is written by `analyze` (and `run`). Keys: `schema_version` (1), `machine.id`,
-`threshold`, `summary` (`assets`, `clusters`, `near_duplicate_assets`, `representatives`), `clusters`
-(`cluster`, `representative`, `members`, `width`, `height`) and `assets` sorted by `sha256` with
+`threshold`, `content_correlation_threshold`, `dhash_content_rejections`, `dhash_rejected_pairs`,
+`summary` (`assets`, `clusters`, `near_duplicate_assets`, `representatives`), `clusters` and
+`assets` sorted by `sha256`. Cluster keys: `cluster`, `representative`, `members`, `width`,
+`height`, `merge_reason`, `min_content_correlation` and `evidence` (one item per member with
+`id`, `sha256`, `role`, `dhash_distance`, `content_correlation` and `merge_reason`). Asset keys:
 `id`, `sha256`, `width`, `height`, `dhash`, `sharpness`, `dark_clip_fraction`,
-`bright_clip_fraction`, `cluster`, `duplicate_count` and `representative`. Measurements are heuristics;
-they are recorded rather than interpreted so later thresholds can be re-applied without re-reading pixels.
-Near-duplicate groups form in two stages: the dHash Hamming threshold first, then content-thumbnail
-correlation (>= 0.985) between representatives after trimming uniform background borders and
-compositing transparency over white, which catches rescaled or differently padded copies of one
-image. Representatives rank by pixel count, then sharpness, clipping and SHA-256.
+`bright_clip_fraction`, `cluster`, `duplicate_count`, `representative`, `merge_reason`,
+`dhash_distance` and `content_correlation`. Measurements are heuristics; they are recorded
+rather than interpreted so later thresholds can be re-applied without re-reading pixels.
+Every near-duplicate merge is verified by content-thumbnail correlation (>= 0.985) after
+compositing transparency over white and trimming a uniform background border; a dHash match
+within Hamming distance 6 is kept only if the correlation also passes, otherwise the pair is
+split and listed in `dhash_rejected_pairs`. Members merged only by content (dHash distance > 6
+but correlation >= 0.985) get `merge_reason: content-correlation`, and dHash+content matches get
+`difference-hash+content-correlation`. Representatives rank by pixel count, then sharpness,
+clipping and SHA-256.
 
 ## Rectification manifest (v1)
 

@@ -153,29 +153,39 @@ The run targeted Premium and Limited Edition only.
   unique originals; editions propagated from unanimous seed evidence: 52 Premium, 43 Limited
   Edition. (`import_downloads` now sets an asset's edition only when all of its source records
   agree; conflicts stay `unverified`.)
-- `process`: 95 PNGs. `analyze`: 95 originals -> **58 clusters** (26 Premium, 32 Limited
-  Edition), 65 assets in multi-member clusters, 37 duplicates collapsed. 8 duplicate families
-  span sources: Stern's transparent cut-outs for Premium Left/Front/Right Facing Cabinet,
-  Limited Edition Left/Front/Right Facing Cabinet, Premium Playfield and LE Playfield match
-  dealer copies of the same render (for example Premium "Left Facing" ↔ dealer
-  `PREMRightCabinet.png/.webp` and `Fallout-premium-machine.webp`; the dealer "left/right"
-  naming is viewer-opposite, content correlation is 1.000). Dealer detail photos match Stern's
-  feature images; Stern's 12-per-edition originals and Pinball Tycoon's detail photos win the
-  representatives on resolution (1476–4883 px vs 550–2214 px).
-- Two quality fixes came out of this run and are covered by tests: the representative rank now
-  prefers pixel count first (an 826x550 dealer JPEG previously outranked the 3750x2500 Stern
-  original it duplicates because Laplacian sharpness was measured on a 512 px grey image), and
-  clustering now adds a content-thumbnail correlation pass (alpha composited on white, uniform
-  border trimmed, 32x32 grey, correlation >= 0.985) so rescaled or differently padded copies
-  merge. Synthetic evidence is in `tests/test_quality.py`; thresholds are still unvalidated
-  defaults for real photographs.
-- **Final deduplicated set:** `output/stern-fallout/final/` — 58 images (26 Premium in
-  `premium/`, 32 Limited Edition in `limited-edition/`), one per cluster, with
-  `final/manifest.json` (SHA-256, dimensions, source URL/page/evidence, collapsed members) and
-  per-edition contact sheets. Final sources: Stern official 24 (12 Premium + 12 LE) and Pinball
-  Tycoon 34 (14 Premium details + 20 LE details); all 16 Operation Pinball originals were
-  lower-resolution duplicates and collapsed (their bytes remain in `originals/`). Final set
-  archive: `output/stern-fallout-final-premium-le.zip` (about 122 MB).
+- `process`: 95 PNGs. `analyze`: 95 originals -> **63 clusters** (28 Premium, 35 Limited
+  Edition), 56 assets in multi-member clusters, 32 duplicates collapsed; 39 singleton clusters,
+  16 `difference-hash+content-correlation` clusters and 8 `content-correlation` clusters.
+  Content-verified duplicate families (correlation 1.000) include Stern's transparent cut-outs
+  for Premium Left/Front/Right Facing Cabinet, Limited Edition Left/Front/Right Facing Cabinet,
+  Premium Playfield and LE Playfield matching dealer copies of the same render (for example
+  Premium "Left Facing" ↔ dealer `PREMRightCabinet.png/.webp` and
+  `Fallout-premium-machine.webp`; the dealer "left/right" naming is viewer-opposite). Dealer
+  detail photos match Stern's feature images; Stern's 12-per-edition originals and Pinball
+  Tycoon's detail photos win the representatives on resolution (1476–4883 px vs 550–2214 px).
+  Every merge now carries `merge_reason`, `dhash_distance` and `content_correlation` evidence
+  in `metadata/quality.json` (per cluster, per member evidence list and per asset), and
+  `dhash_content_rejections` / `dhash_rejected_pairs` list the **6 dHash-colliding pairs** that
+  content verification rejected: `bc53dc…` vs `Fallout-Limited-Detail-24` (correlation -0.552),
+  `1f930e…` vs `Fallout-Limited-Detail-21` (-0.540), `eb92a6…` vs `Fallout-Premium-Detail-1`
+  (0.131), `c6fc9a…` vs `Fallout-Limited-Detail-1` (0.219), and `536bb4…` vs `Fall272.jpg` /
+  `Fallout-Premium-Detail-19` (0.127); those false dHash merges are split into separate
+  clusters, moving the count from the earlier 58 (dHash-only representative pass) to 63.
+- Quality fixes from this run are covered by tests: the representative rank prefers pixel count
+  first (an 826x550 dealer JPEG previously outranked the 3750x2500 Stern original it duplicates
+  because Laplacian sharpness was measured on a 512 px grey image), and every dHash merge is
+  verified by content-thumbnail correlation (alpha composited on white, uniform border trimmed,
+  32x32 grey, correlation >= 0.985); a monkeypatched zero-correlation case proves dHash matches
+  are rejected without content evidence. Synthetic evidence is in `tests/test_quality.py`;
+  thresholds are still unvalidated defaults for real photographs.
+- **Final deduplicated set:** `output/stern-fallout/final/` — 63 images (28 Premium in
+  `premium/`, 35 Limited Edition in `limited-edition/`), one per cluster, with
+  `final/manifest.json` (SHA-256, dimensions, source URL/page/evidence, merge reason, dHash
+  distance, content correlation, collapsed members) and per-edition contact sheets. Final
+  sources: Stern official 24 (12 Premium + 12 LE) and Pinball Tycoon 39 (16 Premium details +
+  23 LE details); all 16 Operation Pinball originals were lower-resolution duplicates and
+  collapsed (their bytes remain in `originals/`). Final set archive:
+  `output/stern-fallout-final-premium-le.zip` (about 123 MB).
 - `report`, `manifest` (`asset-manifest.v1.json`, `playfield-map.v1.json`), `browser` (95 cards,
   8 contact sheets, 388 links checked, 0 broken) and `package` (`output/stern-fallout-master-assets.zip`)
   all succeeded. `acquisition-report`: 96 candidates, 95 eligible images, statuses
@@ -191,5 +201,5 @@ The run targeted Premium and Limited Edition only.
 - Pro images were intentionally excluded; the existing `output/fallout` Pro workspace was left
   untouched.
 - No perspective rectification, component annotations, alignment or compositing was applied,
-  and the two-stage dedupe thresholds have been exercised on this 95-image run and synthetic
-  fixtures only, not a labelled real-photo benchmark.
+  and the content-verified dedupe thresholds have been exercised on this 95-image run and
+  synthetic fixtures only, not a labelled real-photo benchmark.

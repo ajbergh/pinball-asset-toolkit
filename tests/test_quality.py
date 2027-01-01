@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 from pinball_assets.core import ingest
 from pinball_assets.quality import (
+    CONTENT_CORRELATION_THRESHOLD,
     DUPLICATE_THRESHOLD,
     analyze,
     cluster,
@@ -199,3 +200,62 @@ def test_content_correlation_merges_padded_and_rescaled_copy(tmp_path):
     }
     pair = next(c for c in result["clusters"] if len(c["members"]) == 2)
     assert (pair["width"], pair["height"]) == (900, 520)
+    assert pair["merge_reason"] == "content-correlation"
+    assert pair["min_content_correlation"] >= CONTENT_CORRELATION_THRESHOLD
+    member_evidence = next(e for e in pair["evidence"] if e["role"] == "member")
+    assert member_evidence["merge_reason"] == "content-correlation"
+    assert member_evidence["dhash_distance"] > DUPLICATE_THRESHOLD
+    assert member_evidence["content_correlation"] >= CONTENT_CORRELATION_THRESHOLD
+
+
+def test_quality_records_merge_reason_and_correlation_evidence(workspace):
+    folder, full = workspace
+    result = analyze(folder)
+    assert result["content_correlation_threshold"] == CONTENT_CORRELATION_THRESHOLD
+    assert result["dhash_content_rejections"] == 0
+    assert result["dhash_rejected_pairs"] == []
+    group = next(c for c in result["clusters"] if len(c["members"]) == 4)
+    assert group["merge_reason"] == "difference-hash+content-correlation"
+    assert group["min_content_correlation"] >= CONTENT_CORRELATION_THRESHOLD
+    assert {item["role"] for item in group["evidence"]} == {"representative", "member"}
+    assert len(group["evidence"]) == 4
+    for item in group["evidence"]:
+        assert item["dhash_distance"] <= DUPLICATE_THRESHOLD
+        if item["role"] == "member":
+            assert item["merge_reason"] == "difference-hash+content-correlation"
+            assert item["content_correlation"] >= CONTENT_CORRELATION_THRESHOLD
+    full_id = hashlib.sha256(full.read_bytes()).hexdigest()[:16]
+    member = next(entry for entry in result["assets"]
+                  if entry["id"] != full_id and entry["cluster"] == group["cluster"])
+    assert member["merge_reason"] == "difference-hash+content-correlation"
+    assert member["dhash_distance"] <= DUPLICATE_THRESHOLD
+    assert member["content_correlation"] >= CONTENT_CORRELATION_THRESHOLD
+    singleton = next(c for c in result["clusters"] if len(c["members"]) == 1)
+    assert singleton["merge_reason"] == "singleton"
+    assert singleton["min_content_correlation"] == 1.0
+    assert singleton["evidence"] == [{
+        "id": singleton["representative"],
+        "sha256": next(entry["sha256"] for entry in result["assets"]
+                       if entry["id"] == singleton["representative"]),
+        "role": "representative", "dhash_distance": 0,
+        "content_correlation": 1.0, "merge_reason": "representative",
+    }]
+
+
+def test_dhash_match_requires_content_correlation(workspace, monkeypatch):
+    from pinball_assets import quality
+
+    folder, _ = workspace
+    monkeypatch.setattr(quality, "content_correlation", lambda left, right: 0.0)
+    result = quality.analyze(folder)
+    # All four copies of view_a share a dHash, but none may merge without content evidence.
+    assert result["summary"] == {
+        "assets": 6, "clusters": 6, "near_duplicate_assets": 0, "representatives": 6,
+    }
+    assert result["dhash_content_rejections"] > 0
+    assert len(result["dhash_rejected_pairs"]) == result["dhash_content_rejections"]
+    assert all(pair["dhash_distance"] <= DUPLICATE_THRESHOLD
+               and pair["content_correlation"] < CONTENT_CORRELATION_THRESHOLD
+               for pair in result["dhash_rejected_pairs"])
+    assert all(cluster["merge_reason"] == "singleton" for cluster in result["clusters"])
+    assert all(entry["merge_reason"] == "representative" for entry in result["assets"])

@@ -20,6 +20,11 @@ HASH_SIZE = 8
 DUPLICATE_THRESHOLD = 6
 CONTENT_CORRELATION_THRESHOLD = 0.985
 CONTENT_THUMB_SIZE = 32
+MERGE_REASON_DHASH = "difference-hash+content-correlation"
+MERGE_REASON_CONTENT = "content-correlation"
+MERGE_REASON_MIXED = "mixed"
+MERGE_REASON_SINGLETON = "singleton"
+MERGE_REASON_REPRESENTATIVE = "representative"
 SHARPNESS_SIZE = 512
 DARK_LIMIT = 8
 BRIGHT_LIMIT = 248
@@ -166,13 +171,17 @@ def load_assets(folder: Path) -> list[dict]:
 def analyze(folder: Path, threshold: int = DUPLICATE_THRESHOLD) -> dict:
     """Measure every original, cluster near-duplicates and choose one representative per cluster.
 
-    Two stages: difference-hash clustering (threshold) catches same-framing copies cheaply,
-    then content-thumbnail correlation (>= CONTENT_CORRELATION_THRESHOLD after trimming
-    background padding) merges rescaled or margin-different copies that share content.
+    Every merge is verified by content-thumbnail correlation (>= CONTENT_CORRELATION_THRESHOLD
+    after trimming background padding and compositing transparency over white): a difference-hash
+    match alone is never enough. Entries are visited best-first (rank_key descending); each
+    unassigned entry becomes a representative and absorbs every remaining entry whose content
+    thumbnail correlates with it. Each member records the merge reason, its dHash distance and
+    its correlation score to the representative; a pair that matches the dHash threshold but
+    fails content correlation stays separate and is counted in ``dhash_content_rejections``.
     """
     entries = []
     thumbnails = {}
-    for asset in load_assets(folder):
+    for asset in sorted(load_assets(folder), key=lambda item: item["sha256"]):
         source = folder / asset["original"]
         if not source.is_file() or sha256(source) != asset["sha256"]:
             raise ValueError(f"Original missing or altered: {source}")
@@ -181,39 +190,94 @@ def analyze(folder: Path, threshold: int = DUPLICATE_THRESHOLD) -> dict:
             metrics = measure(image)
             thumbnails[asset["id"]] = content_thumbnail(image)
         entries.append({"id": asset["id"], "sha256": asset["sha256"], **metrics})
-    groups = cluster(entries, threshold)
-    best_of = [max(group, key=rank_key) for group in groups]
-    merged = list(range(len(groups)))
+    distances: dict[tuple[int, int], int] = {}
+    correlations: dict[tuple[int, int], float] = {}
+    rejections: list[dict] = []
+    for left, right in combinations(range(len(entries)), 2):
+        distance = hamming_distance(entries[left]["dhash"], entries[right]["dhash"])
+        correlation = content_correlation(thumbnails[entries[left]["id"]],
+                                          thumbnails[entries[right]["id"]])
+        distances[(left, right)] = distance
+        correlations[(left, right)] = correlation
+        if distance <= threshold and correlation < CONTENT_CORRELATION_THRESHOLD:
+            rejections.append({
+                "left": entries[left]["id"], "left_sha256": entries[left]["sha256"],
+                "right": entries[right]["id"], "right_sha256": entries[right]["sha256"],
+                "dhash_distance": distance,
+                "content_correlation": round(correlation, 6),
+            })
 
-    def root(index: int) -> int:
-        while merged[index] != index:
-            merged[index] = merged[merged[index]]
-            index = merged[index]
-        return index
+    def pair_stats(left: int, right: int) -> tuple[int, float]:
+        key = (left, right) if left < right else (right, left)
+        return distances[key], correlations[key]
 
-    for left, right in combinations(range(len(groups)), 2):
-        if root(left) == root(right):
+    order = sorted(range(len(entries)), key=lambda index: rank_key(entries[index]), reverse=True)
+    assigned: set[int] = set()
+    raw_groups: list[tuple[int, list[int], list[dict]]] = []
+    for index in order:
+        if index in assigned:
             continue
-        if content_correlation(thumbnails[best_of[left]["id"]],
-                               thumbnails[best_of[right]["id"]]) >= CONTENT_CORRELATION_THRESHOLD:
-            merged[root(right)] = root(left)
-    grouped: dict[int, list[dict]] = {}
-    for index, group in enumerate(groups):
-        grouped.setdefault(root(index), []).extend(group)
+        representative = entries[index]
+        assigned.add(index)
+        members = [index]
+        evidence = [{
+            "id": representative["id"], "sha256": representative["sha256"],
+            "role": "representative", "dhash_distance": 0,
+            "content_correlation": 1.0, "merge_reason": MERGE_REASON_REPRESENTATIVE,
+        }]
+        for other in order:
+            if other in assigned:
+                continue
+            distance, correlation = pair_stats(index, other)
+            if correlation < CONTENT_CORRELATION_THRESHOLD:
+                continue
+            assigned.add(other)
+            member = entries[other]
+            reason = (MERGE_REASON_DHASH if distance <= threshold
+                      else MERGE_REASON_CONTENT)
+            evidence.append({
+                "id": member["id"], "sha256": member["sha256"], "role": "member",
+                "dhash_distance": distance,
+                "content_correlation": round(correlation, 6), "merge_reason": reason,
+            })
+            members.append(other)
+        raw_groups.append((index, members, evidence))
+    raw_groups.sort(key=lambda group: entries[group[0]]["sha256"])
+
     clusters = []
-    for index, group in enumerate(grouped.values(), start=1):
-        best = max(group, key=rank_key)
-        cluster_id = f"c{index:03d}"
-        for entry in group:
+    by_id = {entry["id"]: entry for entry in entries}
+    for number, (representative_index, member_indices, evidence) in enumerate(raw_groups, start=1):
+        cluster_id = f"c{number:03d}"
+        best = entries[representative_index]
+        evidence.sort(key=lambda item: item["sha256"])
+        members = [item["id"] for item in evidence]
+        member_reasons = {item["merge_reason"] for item in evidence if item["role"] == "member"}
+        if not member_reasons:
+            merge_reason = MERGE_REASON_SINGLETON
+        elif member_reasons == {MERGE_REASON_DHASH}:
+            merge_reason = MERGE_REASON_DHASH
+        elif member_reasons == {MERGE_REASON_CONTENT}:
+            merge_reason = MERGE_REASON_CONTENT
+        else:
+            merge_reason = MERGE_REASON_MIXED
+        minimum = min(item["content_correlation"] for item in evidence)
+        for item in evidence:
+            entry = by_id[item["id"]]
             entry["cluster"] = cluster_id
-            entry["duplicate_count"] = len(group)
-            entry["representative"] = entry["id"] == best["id"]
+            entry["duplicate_count"] = len(evidence)
+            entry["representative"] = item["role"] == "representative"
+            entry["merge_reason"] = item["merge_reason"]
+            entry["dhash_distance"] = item["dhash_distance"]
+            entry["content_correlation"] = item["content_correlation"]
         clusters.append({
             "cluster": cluster_id,
             "representative": best["id"],
-            "members": [entry["id"] for entry in group],
+            "members": members,
             "width": best["width"],
             "height": best["height"],
+            "merge_reason": merge_reason,
+            "min_content_correlation": round(minimum, 6),
+            "evidence": evidence,
         })
     summary = {
         "assets": len(entries),
@@ -225,6 +289,9 @@ def analyze(folder: Path, threshold: int = DUPLICATE_THRESHOLD) -> dict:
         "schema_version": QUALITY_SCHEMA_VERSION,
         "machine": {"id": folder.name},
         "threshold": threshold,
+        "content_correlation_threshold": CONTENT_CORRELATION_THRESHOLD,
+        "dhash_content_rejections": len(rejections),
+        "dhash_rejected_pairs": rejections,
         "summary": summary,
         "clusters": clusters,
         "assets": sorted(entries, key=lambda item: item["sha256"]),
