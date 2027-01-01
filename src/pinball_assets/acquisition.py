@@ -164,6 +164,13 @@ def import_downloads(folder: Path):
         for record in records:
             if record.get("sha256") == asset["sha256"] and record not in evidence:
                 evidence.append(record)
+        labels = {
+            source.get("edition") for record in evidence
+            for source in record.get("sources", [])
+            if source.get("edition") not in {None, "unverified"}
+        }
+        if asset.get("edition", "unverified") == "unverified" and len(labels) == 1:
+            asset["edition"] = labels.pop()
         if evidence:
             asset["source_paths"] = [
                 p for p in asset["source_paths"] if Path(p).is_file()

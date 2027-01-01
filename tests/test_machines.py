@@ -124,6 +124,7 @@ def test_stern_spike3_workspace_alias_and_suggested_sources():
         "https://www.sternpinball.com/game/pokemon/"]
     assert machines["fallout"]["suggested_sources"] == [
         "https://www.sternpinball.com/game/fallout/"]
+    assert machines["fallout"]["workspace_aliases"] == ["stern-fallout"]
     assert machines["godzilla"]["workspace_aliases"] == []
     assert machines["godzilla"]["suggested_sources"] == []
 

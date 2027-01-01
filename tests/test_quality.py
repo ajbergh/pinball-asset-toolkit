@@ -163,3 +163,39 @@ def test_altered_original_is_rejected(workspace):
     (folder / "originals" / f"{digest}.png").write_bytes(b"tampered")
     with pytest.raises(ValueError, match="missing or altered"):
         analyze(folder)
+
+
+def test_rank_key_prefers_resolution_over_artifact_sharpness():
+    from pinball_assets.quality import rank_key
+
+    high_res = {"width": 2500, "height": 1667, "sharpness": 900.0,
+                "dark_clip_fraction": 0.0, "bright_clip_fraction": 0.0, "sha256": "a"}
+    small_jpeg = {"width": 826, "height": 550, "sharpness": 2400.0,
+                  "dark_clip_fraction": 0.0, "bright_clip_fraction": 0.0, "sha256": "b"}
+    assert max([high_res, small_jpeg], key=rank_key) is high_res
+
+
+def test_content_correlation_merges_padded_and_rescaled_copy(tmp_path):
+    source = tmp_path / "gallery"
+    source.mkdir()
+    base = view_a(800, 400)
+    padded = Image.new("RGBA", (900, 520), (0, 0, 0, 0))
+    padded.paste(base.convert("RGBA"), (50, 60))
+    padded.save(source / "a_transparent.png")
+    white = Image.new("RGB", (520, 330), (255, 255, 255))
+    white.paste(base.resize((400, 200), Image.Resampling.LANCZOS), (70, 80))
+    white.save(source / "b_white.jpg", quality=92)
+    view_b().save(source / "c_other.png")
+    # The raw difference hashes disagree because of padding and background.
+    assert hamming_distance(
+        dhash(Image.open(source / "a_transparent.png")),
+        dhash(Image.open(source / "b_white.jpg")),
+    ) > DUPLICATE_THRESHOLD
+    folder = tmp_path / "output" / "demo"
+    assert ingest(folder, source) == 3
+    result = analyze(folder)
+    assert result["summary"] == {
+        "assets": 3, "clusters": 2, "near_duplicate_assets": 2, "representatives": 2,
+    }
+    pair = next(c for c in result["clusters"] if len(c["members"]) == 2)
+    assert (pair["width"], pair["height"]) == (900, 520)

@@ -112,3 +112,84 @@ config lists all five approved hosts but keeps network downloads off).
   Windows CA store (or a fresh CA bundle is supplied); the toolkit still refuses it here.
 - Rectification, component regions, composite and geometry: none of these steps were applied
   to Run 2 assets yet, and no playfield dimensions have been measured.
+
+## Run 3 — 2027-01-01 — Fallout (Premium / Limited Edition), Windows, Python 3.14.6
+
+Configuration: `configs/machines/stern-fallout.yaml` (machine id `stern-fallout`, workspace
+`output/stern-fallout`, editions Pro/Premium/Limited Edition with Pro intentionally not seeded).
+Approved hosts: `www.sternpinball.com` (seed provenance), `site-assets.plasmic.app` (Stern's
+Plasmic CMS asset CDN), `operationpinball.com` and `pinballtycoon.com` (dealer product pages).
+The run targeted Premium and Limited Edition only.
+
+### Sources and discovery
+
+- Stern's Fallout game page embeds a Plasmic CMS payload (`__NEXT_DATA__`) with one `Game Model`
+  object per edition. Each Premium and Limited Edition object names 12 images: Backglass,
+  Playfield, Game Fan Layout, three Cabinet Features, three Playfield Features and Left/Front/
+  Right Facing Cabinet, served from `site-assets.plasmic.app` at 1476–4883 px on the long side.
+  Alt text on the same objects names the "Premium Model" / "Limited Edition Model"; 24 image
+  seeds carry that CMS field and page URL as evidence.
+- Operation Pinball's Fallout Premium product page contributed 16 image originals (3 cabinet,
+  1 playfield, 12 playfield detail; alt text "Fallout Premium Pinball ...") and 1 flyer PDF
+  recorded as a `document` candidate (not downloaded).
+- Pinball Tycoon's edition-specific product pages (`/products/fallout-premium/` and
+  `/products/fallout-limited/`) contributed 55 high-resolution webp images (up to 2214x1440):
+  machine view, 3 cabinet views, playfield and 19 Premium / 26 Limited Edition detail photos,
+  each alt text naming the edition and view.
+- `discover`: 96 candidates (95 images, 1 document), edition evidence `{Premium: 53, Limited
+  Edition: 43}`, hosts `{pinballtycoon.com: 55, site-assets.plasmic.app: 24,
+  operationpinball.com: 17}`, 5 source pages, 0 without sources.
+- Checked but not used: Amusement Machine Distributors' six-image edition-captioned gallery
+  (its `static.wixstatic.com` CDN answers HTTP 403 to the toolkit client; those four
+  Premium/LE URLs were dropped from the config rather than bypassed); Pinball News' Fallout
+  reveal gallery (real Premium/LE photos, but `www.pinballnews.com` fails the local TLS chain
+  with an expired certificate like `pinside.com` in Runs 1-2, so it was not acquired and
+  certificate validation was not weakened); `kineticist.com` (HTTP 429). Stern's press-release
+  page returned no direct image URLs in its HTML.
+
+### Live acquisition, QA and deduplication
+
+- `download --live --limit 120`: 95 of 95 eligible images downloaded in 106 s, 0 failures, 95
+  unique originals; editions propagated from unanimous seed evidence: 52 Premium, 43 Limited
+  Edition. (`import_downloads` now sets an asset's edition only when all of its source records
+  agree; conflicts stay `unverified`.)
+- `process`: 95 PNGs. `analyze`: 95 originals -> **58 clusters** (26 Premium, 32 Limited
+  Edition), 65 assets in multi-member clusters, 37 duplicates collapsed. 8 duplicate families
+  span sources: Stern's transparent cut-outs for Premium Left/Front/Right Facing Cabinet,
+  Limited Edition Left/Front/Right Facing Cabinet, Premium Playfield and LE Playfield match
+  dealer copies of the same render (for example Premium "Left Facing" ↔ dealer
+  `PREMRightCabinet.png/.webp` and `Fallout-premium-machine.webp`; the dealer "left/right"
+  naming is viewer-opposite, content correlation is 1.000). Dealer detail photos match Stern's
+  feature images; Stern's 12-per-edition originals and Pinball Tycoon's detail photos win the
+  representatives on resolution (1476–4883 px vs 550–2214 px).
+- Two quality fixes came out of this run and are covered by tests: the representative rank now
+  prefers pixel count first (an 826x550 dealer JPEG previously outranked the 3750x2500 Stern
+  original it duplicates because Laplacian sharpness was measured on a 512 px grey image), and
+  clustering now adds a content-thumbnail correlation pass (alpha composited on white, uniform
+  border trimmed, 32x32 grey, correlation >= 0.985) so rescaled or differently padded copies
+  merge. Synthetic evidence is in `tests/test_quality.py`; thresholds are still unvalidated
+  defaults for real photographs.
+- **Final deduplicated set:** `output/stern-fallout/final/` — 58 images (26 Premium in
+  `premium/`, 32 Limited Edition in `limited-edition/`), one per cluster, with
+  `final/manifest.json` (SHA-256, dimensions, source URL/page/evidence, collapsed members) and
+  per-edition contact sheets. Final sources: Stern official 24 (12 Premium + 12 LE) and Pinball
+  Tycoon 34 (14 Premium details + 20 LE details); all 16 Operation Pinball originals were
+  lower-resolution duplicates and collapsed (their bytes remain in `originals/`). Final set
+  archive: `output/stern-fallout-final-premium-le.zip` (about 122 MB).
+- `report`, `manifest` (`asset-manifest.v1.json`, `playfield-map.v1.json`), `browser` (95 cards,
+  8 contact sheets, 388 links checked, 0 broken) and `package` (`output/stern-fallout-master-assets.zip`)
+  all succeeded. `acquisition-report`: 96 candidates, 95 eligible images, statuses
+  `{downloaded: 95}`, 0 failures, 0 inactive failures, 0 unapproved.
+
+### What Run 3 does not prove
+
+- Rights: every acquired image is `license: unknown` (redistribution not approved); nothing was
+  committed to Git.
+- Edition applicability is based on Stern's CMS model alt text / fields and dealer product-page
+  alt text and captions, not on physical inspection of a machine; filename tokens alone were
+  not used as evidence.
+- Pro images were intentionally excluded; the existing `output/fallout` Pro workspace was left
+  untouched.
+- No perspective rectification, component annotations, alignment or compositing was applied,
+  and the two-stage dedupe thresholds have been exercised on this 95-image run and synthetic
+  fixtures only, not a labelled real-photo benchmark.

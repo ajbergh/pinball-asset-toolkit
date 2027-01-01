@@ -86,6 +86,32 @@ def test_structured_gallery_metadata(tmp_path):
     assert images["https://example.org/full.png"]["sources"][0]["priority"] == 10
 
 
+def test_curated_image_seed_records_page_and_evidence():
+    config = {"machine": {"id": "demo", "editions": ["Premium"]},
+              "discovery": {"seeds": [{
+                  "url": "https://cdn.example.org/poster.webp",
+                  "kind": "image", "edition": "Premium", "priority": 5,
+                  "page_url": "https://example.org/game/",
+                  "evidence": "caption: Premium cabinet",
+              }]}}
+    catalog = discover(config, observed_at="fixed")
+    (candidate,) = catalog["candidates"]
+    assert candidate["url"] == "https://cdn.example.org/poster.webp"
+    assert candidate["sources"] == [{
+        "page_url": "https://example.org/game/", "edition": "Premium",
+        "evidence": "caption: Premium cabinet", "priority": 5, "observed_at": "fixed",
+    }]
+
+
+def test_curated_image_seed_rejects_unsafe_page_url():
+    config = {"machine": {"id": "demo"}, "discovery": {"seeds": [{
+        "url": "https://cdn.example.org/poster.webp", "kind": "image",
+        "page_url": "file:///etc/passwd",
+    }]}}
+    with pytest.raises(ValueError):
+        discover(config)
+
+
 def test_catalog_schema_and_coverage(tmp_path):
     import json
 

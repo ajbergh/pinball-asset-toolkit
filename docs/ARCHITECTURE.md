@@ -26,6 +26,10 @@ The first implementation deliberately does not pretend to detect boundaries, ide
 `id`, `sha256`, `width`, `height`, `dhash`, `sharpness`, `dark_clip_fraction`,
 `bright_clip_fraction`, `cluster`, `duplicate_count` and `representative`. Measurements are heuristics;
 they are recorded rather than interpreted so later thresholds can be re-applied without re-reading pixels.
+Near-duplicate groups form in two stages: the dHash Hamming threshold first, then content-thumbnail
+correlation (>= 0.985) between representatives after trimming uniform background borders and
+compositing transparency over white, which catches rescaled or differently padded copies of one
+image. Representatives rank by pixel count, then sharpness, clipping and SHA-256.
 
 ## Rectification manifest (v1)
 

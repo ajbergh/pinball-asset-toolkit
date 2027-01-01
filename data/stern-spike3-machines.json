@@ -13,7 +13,9 @@
       "platform_status": "confirmed",
       "release_date": "2026-10-14",
       "game_url": "https://www.sternpinball.com/game/ac-dc-remastered/",
-      "workspace_aliases": ["stern-acdc-remastered"],
+      "workspace_aliases": [
+        "stern-acdc-remastered"
+      ],
       "suggested_sources": [
         "https://www.sternpinball.com/game/ac-dc-remastered/",
         "https://tiltamusements.com/ac-dc-remastered/"
@@ -37,7 +39,10 @@
       "release_date": "2026-09-13",
       "game_url": "https://www.sternpinball.com/game/fallout/",
       "evidence": [],
-      "note": "Released after SPIKE 3 launched with Star Wars: Fall of the Empire (September 2025). No SPIKE 3 statement found in Stern's press release (2026-09-03), game page or Pinball News coverage; the Stern manual PDF lives on wp.sternpinball.com, whose TLS chain could not be verified from this environment."
+      "note": "Released after SPIKE 3 launched with Star Wars: Fall of the Empire (September 2025). No SPIKE 3 statement found in Stern's press release (2026-09-03), game page or Pinball News coverage; the Stern manual PDF lives on wp.sternpinball.com, whose TLS chain could not be verified from this environment.",
+      "workspace_aliases": [
+        "stern-fallout"
+      ]
     },
     {
       "id": "transformers-more-than-meets-the-eye",

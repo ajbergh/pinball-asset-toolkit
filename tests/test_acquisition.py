@@ -61,3 +61,38 @@ def test_unapproved_host_is_never_attempted(tmp_path):
     records = acquire_images(tmp_path / "workspace", catalog, client, limit=1)
     assert [record["url"] for record in records] == ["https://example.org/b.jpg"]
     assert client.fetched == ["https://example.org/b.jpg"]
+
+
+def test_import_propagates_unambiguous_edition(tmp_path):
+    config = {"machine": {"id": "demo", "editions": ["Premium"]},
+              "discovery": {"seeds": [{
+                  "url": "https://example.org/test.jpg", "kind": "image",
+                  "edition": "Premium", "page_url": "https://example.org/game/",
+              }]}}
+    folder = tmp_path / "workspace"
+    catalog, errors = live_discover(config, FakeClient(), folder)
+    assert not errors
+    acquire_images(folder, catalog, FakeClient())
+    assert import_downloads(folder) == 1
+    import json
+    manifest = json.loads((folder / "metadata" / "assets.json").read_text(encoding="utf-8"))
+    assert manifest[0]["edition"] == "Premium"
+
+
+def test_import_leaves_conflicting_editions_unverified(tmp_path):
+    folder = tmp_path / "workspace"
+    catalog = {"machine": {"id": "demo", "editions": ["Premium", "Limited Edition"]},
+               "candidates": [{
+                   "url": "https://example.org/test.jpg", "kind": "image",
+                   "permission": "unknown", "sources": [
+                       {"page_url": "https://example.org/a", "edition": "Premium",
+                        "evidence": "caption", "priority": 10, "observed_at": "fixed"},
+                       {"page_url": "https://example.org/b", "edition": "Limited Edition",
+                        "evidence": "caption", "priority": 10, "observed_at": "fixed"},
+                   ],
+               }]}
+    acquire_images(folder, catalog, FakeClient())
+    assert import_downloads(folder) == 1
+    import json
+    manifest = json.loads((folder / "metadata" / "assets.json").read_text(encoding="utf-8"))
+    assert manifest[0]["edition"] == "unverified"

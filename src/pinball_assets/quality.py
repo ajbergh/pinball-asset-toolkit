@@ -8,14 +8,18 @@ keep every measurement in the manifest for inspection.
 from __future__ import annotations
 
 import json
+import math
+from itertools import combinations
 from pathlib import Path
 
-from PIL import Image, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 
 from pinball_assets.core import sha256
 
 HASH_SIZE = 8
 DUPLICATE_THRESHOLD = 6
+CONTENT_CORRELATION_THRESHOLD = 0.985
+CONTENT_THUMB_SIZE = 32
 SHARPNESS_SIZE = 512
 DARK_LIMIT = 8
 BRIGHT_LIMIT = 248
@@ -68,6 +72,49 @@ def clipped_fractions(image: Image.Image) -> tuple[float, float]:
     return round(dark, 4), round(bright, 4)
 
 
+def content_thumbnail(image: Image.Image, size: int = CONTENT_THUMB_SIZE) -> list[float]:
+    """Zero-mean unit-norm grey thumbnail after removing background/border padding.
+
+    Transparent images are cropped to their alpha bounding box and composited over
+    white; images with a single-colour border (for example dealer product renders on
+    white) are cropped to the non-background bounding box. Trimming makes rescaled
+    copies from different sites comparable even when their margins or aspect ratio
+    differ, without relying on filenames or source hosts.
+    """
+    image = ImageOps.exif_transpose(image)
+    if image.mode in {"P", "PA"} and "transparency" in image.info:
+        image = image.convert("RGBA")
+    if "A" in image.getbands():
+        bbox = image.getchannel("A").point(lambda value: 255 if value > 8 else 0).getbbox()
+        if bbox:
+            image = image.crop(bbox)
+        rgba = image.convert("RGBA")
+        canvas = Image.new("RGB", rgba.size, (255, 255, 255))
+        canvas.paste(rgba, mask=rgba.getchannel("A"))
+        image = canvas
+    else:
+        image = image.convert("RGB")
+        width, height = image.size
+        corners = (image.getpixel((0, 0)), image.getpixel((width - 1, 0)),
+                   image.getpixel((0, height - 1)), image.getpixel((width - 1, height - 1)))
+        if all(max(abs(a - b) for a, b in zip(corner, corners[0])) <= 8 for corner in corners):
+            background = Image.new("RGB", image.size, corners[0])
+            difference = ImageChops.difference(image, background).convert("L")
+            bbox = difference.point(lambda value: 255 if value > 12 else 0).getbbox()
+            if bbox and bbox[2] - bbox[0] > 20 and bbox[3] - bbox[1] > 20:
+                image = image.crop(bbox)
+    gray = image.convert("L").resize((size, size), Image.Resampling.LANCZOS)
+    pixels = gray.tobytes()
+    mean = sum(pixels) / len(pixels)
+    centered = [value - mean for value in pixels]
+    norm = math.sqrt(sum(value * value for value in centered))
+    return centered if norm == 0 else [value / norm for value in centered]
+
+
+def content_correlation(left: list[float], right: list[float]) -> float:
+    return sum(a * b for a, b in zip(left, right))
+
+
 def measure(image: Image.Image) -> dict:
     image = ImageOps.exif_transpose(image)
     dark, bright = clipped_fractions(image)
@@ -82,9 +129,15 @@ def measure(image: Image.Image) -> dict:
 
 
 def rank_key(entry: dict) -> tuple:
-    """Deterministic preference order: sharper, then more pixels, then less clipping."""
+    """Deterministic preference order: more pixels, then sharper, then less clipping.
+
+    Resolution leads because the sharpness score is computed on a fixed 512 px grey
+    image: a small JPEG copy can score higher than the full-resolution original it
+    was derived from (measured on the Fallout dealer-vs-Stern duplicate clusters),
+    which would pick the lower-resolution source as the cluster representative.
+    """
     clipped = entry["dark_clip_fraction"] + entry["bright_clip_fraction"]
-    return (entry["sharpness"], entry["width"] * entry["height"], -clipped, entry["sha256"])
+    return (entry["width"] * entry["height"], entry["sharpness"], -clipped, entry["sha256"])
 
 
 def cluster(entries: list[dict], threshold: int = DUPLICATE_THRESHOLD) -> list[list[dict]]:
@@ -111,8 +164,14 @@ def load_assets(folder: Path) -> list[dict]:
 
 
 def analyze(folder: Path, threshold: int = DUPLICATE_THRESHOLD) -> dict:
-    """Measure every original, cluster near-duplicates and choose one representative per cluster."""
+    """Measure every original, cluster near-duplicates and choose one representative per cluster.
+
+    Two stages: difference-hash clustering (threshold) catches same-framing copies cheaply,
+    then content-thumbnail correlation (>= CONTENT_CORRELATION_THRESHOLD after trimming
+    background padding) merges rescaled or margin-different copies that share content.
+    """
     entries = []
+    thumbnails = {}
     for asset in load_assets(folder):
         source = folder / asset["original"]
         if not source.is_file() or sha256(source) != asset["sha256"]:
@@ -120,9 +179,29 @@ def analyze(folder: Path, threshold: int = DUPLICATE_THRESHOLD) -> dict:
         with Image.open(source) as image:
             image.seek(0)
             metrics = measure(image)
+            thumbnails[asset["id"]] = content_thumbnail(image)
         entries.append({"id": asset["id"], "sha256": asset["sha256"], **metrics})
+    groups = cluster(entries, threshold)
+    best_of = [max(group, key=rank_key) for group in groups]
+    merged = list(range(len(groups)))
+
+    def root(index: int) -> int:
+        while merged[index] != index:
+            merged[index] = merged[merged[index]]
+            index = merged[index]
+        return index
+
+    for left, right in combinations(range(len(groups)), 2):
+        if root(left) == root(right):
+            continue
+        if content_correlation(thumbnails[best_of[left]["id"]],
+                               thumbnails[best_of[right]["id"]]) >= CONTENT_CORRELATION_THRESHOLD:
+            merged[root(right)] = root(left)
+    grouped: dict[int, list[dict]] = {}
+    for index, group in enumerate(groups):
+        grouped.setdefault(root(index), []).extend(group)
     clusters = []
-    for index, group in enumerate(cluster(entries, threshold), start=1):
+    for index, group in enumerate(grouped.values(), start=1):
         best = max(group, key=rank_key)
         cluster_id = f"c{index:03d}"
         for entry in group:

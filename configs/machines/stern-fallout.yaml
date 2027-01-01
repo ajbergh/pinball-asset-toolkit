@@ -1,0 +1,627 @@
+machine:
+  id: stern-fallout
+  name: "Fallout"
+  manufacturer: Stern
+  year: 2026
+  # Fallout ships as Pro, Premium and Limited Edition. This workspace targets the
+  # Premium and Limited Edition only; Pro is listed so edition evidence validates
+  # against the real model line-up, but no Pro seeds are configured.
+  editions:
+    - Pro
+    - Premium
+    - Limited Edition
+workspace: output/stern-fallout
+processing:
+  crop: null
+source_policy:
+  allow_network_downloads: true
+  approved_hosts:
+    - www.sternpinball.com      # official game and model pages (seed provenance)
+    - site-assets.plasmic.app   # Stern's Plasmic CMS asset CDN (official model renders)
+    - operationpinball.com      # authorised Stern dealer; Fallout Premium product page
+    - pinballtycoon.com          # Pinball Tycoon; edition-specific Fallout Premium and Limited Edition product pages
+  preserve_originals: true
+  redistribution_permission: unknown
+discovery:
+  # Stern's Fallout game page embeds a Plasmic CMS payload (__NEXT_DATA__) with one
+  # `Game Model` object per edition. Each Premium/Limited Edition object carries its
+  # Backglass, Playfield, Game Fan Layout, three Cabinet Features, three Playfield
+  # Features and Left/Front/Right Facing Cabinet images, with alt text naming the
+  # model ("Premium Model" / "Limited Edition Model"). The original webp files are
+  # served from site-assets.plasmic.app at 1476-4883 px on the long side.
+  # Curated seeds below carry the edition label, the page that hosts the image and
+  # the CMS field, alt text or caption used as evidence. Amusement Machine
+  # Distributors (static.wixstatic.com) was also checked but its CDN answers 403
+  # to the toolkit client, so its four edition-captioned images are not included.
+  # Verified 2027-01-01.
+  seeds:
+    # --- Stern official Premium model images (https://www.sternpinball.com/game/fallout/premium/) ---
+    - url: https://site-assets.plasmic.app/fa9449c35a20dea04a02a7f222aa9f98.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Backglass (Prem Backglass.webp, 2500x1563)"
+    - url: https://site-assets.plasmic.app/612e78057e910d422f3f4e46b1802d00.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Playfield (Prem Playfield.webp, 1476x2500)"
+    - url: https://site-assets.plasmic.app/9410e3f87e8db6e270db5f34331e0e78.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Game Fan Layout (Prem Fan.webp, 4883x2500)"
+    - url: https://site-assets.plasmic.app/824c5877892a4c4defdd4d35b05f58b2.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Cabinet Features[0] (Prem Cab 2.webp; Premium Model bottom arch)"
+    - url: https://site-assets.plasmic.app/eb92a6c4c5da510390612f2297f67dff.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Cabinet Features[1] (Prem Cab 3.webp; Premium Model speakers)"
+    - url: https://site-assets.plasmic.app/536bb4df9769f42a30bc03ca3c0f2e87.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Cabinet Features[2] (Prem Cab 3.webp; Premium Model side cabinet art)"
+    - url: https://site-assets.plasmic.app/241f1678b045e699374eb73cc159d9e3.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Playfield Features[0] (Prem Game 1.webp; Premium Model Magna-Flip lower playfield)"
+    - url: https://site-assets.plasmic.app/4feae37addd19f99aa3ae71ce4c27077.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Playfield Features[1] (Prem Game 2.webp; Premium Model Fat Man rocket launcher)"
+    - url: https://site-assets.plasmic.app/161a827bb00adc75038d60acd70debcd.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Playfield Features[2] (Prem Game 3.webp; Premium Model Deathclaw bash toy)"
+    - url: https://site-assets.plasmic.app/22562cc898c225697870c1efc19cdfe1.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Left Facing Cabinet (Prem Left Facing.webp)"
+    - url: https://site-assets.plasmic.app/92893b7761668965d26f309b6272c769.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Front Facing Cabinet (Prem Front.webp)"
+    - url: https://site-assets.plasmic.app/425b42675737b6014effec07aee4432e.webp
+      kind: image
+      edition: Premium
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/premium/
+      evidence: "Stern CMS gameModels[Premium]/Right Facing Cabinet (Prem Right Facing.webp)"
+    # --- Stern official Limited Edition model images (https://www.sternpinball.com/game/fallout/limited-edition/) ---
+    - url: https://site-assets.plasmic.app/4c720275c2039708c075ad36c400bd92.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Backglass (LE Backglass.webp, 2500x1559)"
+    - url: https://site-assets.plasmic.app/b02e9d381f44442a354e0c130f8bcec8.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Playfield (LE Playfield.webp, 1476x2500)"
+    - url: https://site-assets.plasmic.app/1098f9645daec5d0ea96c8805457745a.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Game Fan Layout (LE Fan.webp, 4883x2500)"
+    - url: https://site-assets.plasmic.app/bc53dc57111751553f31f0e9d5b54213.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Cabinet Features[0] (LE Cab 2.webp; Limited Edition Model side cabinet art)"
+    - url: https://site-assets.plasmic.app/c6fc9a261dff4d9e58257c0d0b1f6ace.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Cabinet Features[1] (LE Cab 4.webp; Limited Edition Model speakers)"
+    - url: https://site-assets.plasmic.app/1f930e68294cda14fae3428c645a91da.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Cabinet Features[2] (LE Cab 3.webp; Limited Edition Model interior cabinet art)"
+    - url: https://site-assets.plasmic.app/ee0dfd81d7e4d4e0ce3492cf67745d99.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Playfield Features[0] (LE Game 1.webp; Limited Edition Model Pip-Boy LCD)"
+    - url: https://site-assets.plasmic.app/ec279433bc51d2a35e1841f88e42b3b4.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Playfield Features[1] (LE Game 2.webp; Limited Edition Model Magna-Flip lower playfield)"
+    - url: https://site-assets.plasmic.app/aae0bca226816ad4b62981ba0f841953.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Playfield Features[2] (LE Game 3.webp; Limited Edition Model Deathclaw bash toy)"
+    - url: https://site-assets.plasmic.app/3fcdf1a485e4936ec74fd705366c6479.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Left Facing Cabinet (LE Left Facing.webp)"
+    - url: https://site-assets.plasmic.app/2a0927f99d46da1238e3865f32bc3331.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Front Facing Cabinet (LE Front.webp)"
+    - url: https://site-assets.plasmic.app/2727665e3eee92a5236f6e92216624c6.webp
+      kind: image
+      edition: Limited Edition
+      priority: 5
+      page_url: https://www.sternpinball.com/game/fallout/limited-edition/
+      evidence: "Stern CMS gameModels[Limited Edition]/Right Facing Cabinet (LE Right Facing.webp)"
+    # --- Operation Pinball: authorised Stern dealer, Fallout Premium product page ---
+    # Alt text on the gallery reads "Fallout Premium Pinball Cabinet", "Fallout Premium
+    # Pinball Playfield" or "Fallout Premium Pinball Playfield Details"; these are the
+    # un-suffixed originals (no -WxH resize suffix).
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/PREMRightCabinet.png
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Cabinet"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/PREMLeftCabinet.png
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Cabinet"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/PREMFrontCabinet.png
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Cabinet"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/FallPlayfieldPREM.png
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall202.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall209.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall218.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall233.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall237.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall244.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall249.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall251.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall262.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall269.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall271.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/Fall272.jpg
+      kind: image
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "product page gallery alt: Fallout Premium Pinball Playfield Details"
+    - url: https://operationpinball.com/wp-content/uploads/2026/09/FALLOUT-PREMIUM-FLYER-R6.pdf
+      kind: document
+      edition: Premium
+      priority: 20
+      page_url: https://operationpinball.com/product/fallout-premium-pinball-machine-by-stern/
+      evidence: "Fallout Premium flyer PDF linked from the product page (recorded, not downloaded)"
+    # --- Pinball Tycoon: edition-specific Fallout Premium and Limited Edition pages ---
+    # Every image alt names the product and view, e.g. "Fallout Limited - details
+    # photo 1"; webp originals run up to 2214x1440.
+    # Premium page: https://pinballtycoon.com/products/fallout-premium/
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-premium-machine.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/PREMFrontCabinet.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - cabinet photo 1"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/PREMLeftCabinet.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - cabinet photo 2"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/PREMRightCabinet.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - cabinet photo 3"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/FallPlayfieldPREM.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - playfield photo 1"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-1.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 1"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-2.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 2"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-3.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 3"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-4.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 4"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-5.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 5"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-6.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 6"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-7.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 7"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-8.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 8"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-9.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 9"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-10.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 10"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-11.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 11"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-12.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 12"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-13.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 13"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-14.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 14"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-15.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 15"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-16.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 16"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-17.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 17"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-18.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 18"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Premium-Detail-19.webp
+      kind: image
+      edition: Premium
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-premium/
+      evidence: "product page image alt: Fallout Premium - details photo 19"
+    # Limited Edition page: https://pinballtycoon.com/products/fallout-limited/
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-limited-machine.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/LEFrontCabinet.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - cabinet photo 1"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/LEleftCabinet.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - cabinet photo 2"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/LERightCabinet.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - cabinet photo 3"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/FallPlayfieldLE.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - playfield photo 1"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-1.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 1"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-2.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 2"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-3.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 3"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-4.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 4"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-5.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 5"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-6.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 6"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-7.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 7"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-8.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 8"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-9.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 9"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-10.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 10"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-11.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 11"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-12.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 12"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-13.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 13"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-14.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 14"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-15.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 15"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-16.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 16"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-17.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 17"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-18.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 18"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-19.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 19"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-20.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 20"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-21.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 21"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-22.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 22"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-23.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 23"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-24.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 24"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-25.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 25"
+    - url: https://pinballtycoon.com/wp-content/uploads/2026/12/Fallout-Limited-Detail-26.webp
+      kind: image
+      edition: Limited Edition
+      priority: 25
+      page_url: https://pinballtycoon.com/products/fallout-limited/
+      evidence: "product page image alt: Fallout Limited - details photo 26"
+components:
+  taxonomy: []
+  regions: []

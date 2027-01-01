@@ -118,11 +118,14 @@ def discover(config: dict, html_path: Path | None = None, page_url: str | None =
 
     for seed in config.get("discovery", {}).get("seeds", []):
         url = normalize_url(seed["url"])
+        # Curated image seeds may name the page they were curated from and the
+        # evidence (field, caption, filename) instead of using the image as its own page.
+        source = normalize_url(seed.get("page_url", seed["url"]))
         label = seed.get("edition", "unverified")
         if label != "unverified" and label not in machine.get("editions", []):
             raise ValueError("Unknown seed edition")
-        add(url, seed.get("kind", "page"), url, label, "configured seed",
-            seed.get("priority", 100))
+        add(url, seed.get("kind", "page"), source, label,
+            seed.get("evidence", "configured seed"), seed.get("priority", 100))
     if html_path is not None:
         source = normalize_url(page_url)
         parser = GalleryParser()
