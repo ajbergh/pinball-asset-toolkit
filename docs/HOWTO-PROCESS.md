@@ -22,6 +22,45 @@ Processing creates EXIF-corrected playfield-oriented bounding-box crops when a c
 
 Scores are deterministic heuristics validated against the labelled synthetic gallery in `tests/test_quality.py` (four captures of one view plus two distinct views, a padded transparent copy and a rescaled white-background copy that only the content pass merges, and a monkeypatched zero-correlation case proving dHash matches are rejected without content evidence) and exercised on real photographs in the Fallout run (`docs/ACCEPTANCE_RUNS.md`, 95 originals -> 63 clusters; 6 dHash-colliding pairs rejected by content verification). Thresholds remain unvalidated defaults for real photographs, and distinct clusters are treated as distinct views rather than proven angles. Every original is re-verified by SHA-256 before measurement and originals are never modified.
 
+## Final deduplicated PNG set (`finalize`)
+
+Once collection and quality analysis are done, export the deliverable with:
+
+```powershell
+pinball-assets finalize --config configs/machines/stern-fallout.yaml
+# optional: custom archive path, clean regenerable work trees, discard originals explicitly
+pinball-assets finalize --config configs/machines/stern-fallout.yaml --archive output/fallout-final.zip --clean-work
+pinball-assets finalize --config configs/machines/stern-fallout.yaml --clean-work --discard-originals
+```
+
+`finalize` refreshes `process` and runs `analyze` (content-verified clusters), then writes
+`final/<edition>/<name>.png` with one processed PNG per cluster representative, grouped by
+edition slug (for example `premium/stern-backglass.png` and
+`limited-edition/tycoon-fallout-limited-detail-2.png`), plus `final/manifest.json` (original
+SHA-256, PNG SHA-256, dimensions, source URL/page/evidence, merge reason, dHash distance,
+correlation, collapsed members) and per-edition contact sheets. It writes
+`output/<workspace-name>-final.zip` (or `--archive`) containing **only those `.png` files** at
+edition-relative paths - no `downloads/`, `originals/`, `processed/`, metadata or contact
+sheets - with deterministic entry order and timestamps. `package` remains the full workspace ZIP
+used for browser portability; `finalize` is the clean image deliverable.
+
+Before any deletion, `finalize` verifies the archive: `ZipFile.testzip()` must pass (no CRC
+failure), the ZIP entry list must exactly match the manifest, every archived PNG's SHA-256 must
+equal its `final/manifest.json` `png_sha256`, and every final PNG on disk must match too. If
+verification fails, finalize raises and deletes nothing.
+
+Cleanup is opt-in and split into two independent flags:
+
+- `--clean-work` removes regenerable working trees only: `downloads/`, `processed/`, `pages/`,
+  `browser/`, `rectified/`, `aligned/`, `parts/`, `composite/`, `overlays/`. It **keeps**
+  `originals/`, `final/`, `metadata/` and any unrelated files. Re-running `process`/`finalize`
+  later works because the originals remain.
+- `--discard-originals` additionally removes `originals/` after the same verified-archive
+  checks (combine it with `--clean-work` to remove all working trees, or use it alone to keep
+  processed PNGs). After originals are discarded, re-running `analyze`/`finalize` requires
+  collecting/processing again; `final/`, `metadata/` and the ZIP retain the provenance and
+  hashes.
+
 ## Perspective rectification (Phase 4: manual landmarks and automatic proposals)
 
 Rectification takes either operator-supplied corner landmarks or automatic boundary proposals from OpenCV. Declare the quad in the machine config (coordinates in EXIF-normalised source pixels, any winding order, convex and at least 5% of the image area) and supply the target size explicitly - no playfield dimension is assumed:

@@ -150,6 +150,27 @@ page are verified against the output root (`verify_links(..., root=...)`), the J
 after link verification succeeds, and the record aggregates existing metadata only. A workspace
 named `portfolio` that has `metadata/assets.json` is rejected to avoid clobbering.
 
+## Final set output (v1)
+
+`pinball-assets finalize` (module `finalize.py`) refreshes `process`/`analyze`, then writes
+`final/<edition-slug>/<source>-<label>.png` containing one processed PNG per verified cluster
+representative and `final/manifest.json` (schema_version 1, machine, selection, summary with
+originals/clusters/final_images/collapsed_duplicates/by_edition/by_source/
+content_correlation_threshold/dhash_content_rejections, source_pages, and per-asset original
+SHA-256, PNG SHA-256, file path, dimensions, source URL/page/evidence, licence, merge reason,
+dHash distance, correlation, duplicate count and collapsed members). Per-edition contact
+sheets are written beside the manifest. The archive
+`output/<workspace>-final.zip` (override with `--archive`) contains only the final `.png`
+files at edition-relative paths, sorted with fixed timestamps; it excludes `downloads/`,
+`originals/`, `processed/`, metadata and contact sheets. Before any cleanup the archive is
+verified: `ZipFile.testzip()` must be clean, the entry list must match the manifest and every
+ZIP entry's SHA-256 must match `png_sha256` (and every final PNG on disk must match too);
+verification failure raises before deletion. `--clean-work` removes only regenerable working
+trees (`downloads`, `processed`, `pages`, `browser`, `rectified`, `aligned`, `parts`,
+`composite`, `overlays`), keeping `originals/`, `final/`, `metadata/` and unrelated files.
+`--discard-originals` is a separate opt-in flag that additionally removes `originals/` after
+the same verification; the two flags are independent.
+
 ## Local UI service (v1)
 
 `pinball-assets ui` runs a loopback-only `ThreadingHTTPServer` (`127.0.0.1`; other bind hosts are

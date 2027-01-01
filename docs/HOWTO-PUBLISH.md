@@ -28,7 +28,7 @@ The real AC/DC Remastered workspace (57 assets) reports valid manifests, 57 brow
 ## Reproducible package and reports
 
 - `pinball-assets report --config <config>` writes CSV/JSON manifests of the inventory.
-- `pinball-assets package --config <config>` creates a reproducible ZIP of the workspace outputs (deterministic ordering; local only - never commit archives or third-party material).
+- `pinball-assets package --config <config>` creates a reproducible ZIP of the workspace outputs (deterministic ordering; local only - never commit archives or third-party material). For the clean deliverable use `pinball-assets finalize --config <config>`: it writes only the deduplicated final processed PNGs to `output/<workspace>-final.zip` (see [HOWTO-PROCESS.md](HOWTO-PROCESS.md)); add `--clean-work` to remove regenerable work trees while keeping originals, or the separate `--discard-originals` to delete originals after the ZIP and manifest SHA-256s are verified.
 
 ## MCP service (read-only)
 

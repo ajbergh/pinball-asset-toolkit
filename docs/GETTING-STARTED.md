@@ -36,6 +36,7 @@ pinball-assets ingest --config configs/machines/stern-acdc-remastered.yaml --inp
 pinball-assets process --config configs/machines/stern-acdc-remastered.yaml
 pinball-assets report --config configs/machines/stern-acdc-remastered.yaml
 pinball-assets package --config configs/machines/stern-acdc-remastered.yaml
+pinball-assets finalize --config configs/machines/stern-acdc-remastered.yaml   # final deduped PNG set + PNG-only ZIP
 pytest
 ```
 
@@ -45,11 +46,11 @@ To do the same from a browser instead, start the local UI with `pinball-assets u
 
 ## Pipeline and commands
 
-`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible ZIP. `run` executes those steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `info` reports resolved resource/working roots and bundled resources (useful for a built exe). `detect` proposes playfield boundaries and `rectify` warps the selected quad (operator landmarks or auto proposals); `parts`, `align` and `composite` are operator-driven steps described in the how-to guides.
+`init` creates a local workspace, `ingest` imports local material, `process` renders working PNG references, `report` creates CSV/JSON manifests, `package` creates a reproducible workspace ZIP (for browser portability), and `finalize` writes the deduplicated final processed PNG set plus a PNG-only ZIP (with optional `--clean-work` to remove regenerable work trees while keeping originals, and separate `--discard-originals` to delete originals after archive verification). `run` executes the initial steps together with an optional `--input` directory. `status` prints the current inventory. `analyze` writes `metadata/quality.json`: per-asset difference hash, sharpness and clipping measurements, near-duplicate clusters, and one representative per cluster (also produced by `run`). `info` reports resolved resource/working roots and bundled resources (useful for a built exe). `detect` proposes playfield boundaries and `rectify` warps the selected quad (operator landmarks or auto proposals); `parts`, `align` and `composite` are operator-driven steps described in the how-to guides.
 
 | Command | What it does | Guide |
 | --- | --- | --- |
-| `init`, `ingest`, `process`, `report`, `package`, `run`, `status` | workspace setup, local import, working PNGs, CSV/JSON reports, reproducible ZIP | this page |
+| `init`, `ingest`, `process`, `report`, `package`, `finalize`, `run`, `status` | workspace setup, local import, working PNGs, CSV/JSON reports, workspace ZIP, final deduped PNG set/ZIP with optional `--clean-work` / `--discard-originals`, status | this page |
 | `discover`, `download`, `curate`, `acquisition-report` | offline and opt-in live image discovery and acquisition | [HOWTO-COLLECT.md](HOWTO-COLLECT.md) |
 | `analyze`, `detect`, `rectify`, `parts`, `align`, `composite` | QA, boundary proposals, rectification, component crops, alignment, compositing | [HOWTO-PROCESS.md](HOWTO-PROCESS.md) |
 | `manifest`, `overlays` | versioned interchange manifests and overlay previews | [HOWTO-PROCESS.md](HOWTO-PROCESS.md) |
@@ -64,6 +65,7 @@ Metadata lives alongside the workspace under `output/<machine-id>/metadata/`; do
 output/<machine-id>/
   originals/        ingested bytes, unchanged, named by SHA-256
   processed/        EXIF-corrected working PNGs
+  final/            finalize output: deduped processed PNGs by edition, manifest.json, contact sheets
   rectified/        warped playfield PNGs
   aligned/          aligned RGBA PNGs (reference frame)
   parts/            exported component crops

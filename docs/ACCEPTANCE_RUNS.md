@@ -178,17 +178,21 @@ The run targeted Premium and Limited Edition only.
   32x32 grey, correlation >= 0.985); a monkeypatched zero-correlation case proves dHash matches
   are rejected without content evidence. Synthetic evidence is in `tests/test_quality.py`;
   thresholds are still unvalidated defaults for real photographs.
-- **Final deduplicated set:** `output/stern-fallout/final/` — 63 images (28 Premium in
-  `premium/`, 35 Limited Edition in `limited-edition/`), one per cluster, with
-  `final/manifest.json` (SHA-256, dimensions, source URL/page/evidence, merge reason, dHash
-  distance, content correlation, collapsed members) and per-edition contact sheets. Final
-  sources: Stern official 24 (12 Premium + 12 LE) and Pinball Tycoon 39 (16 Premium details +
-  23 LE details); all 16 Operation Pinball originals were lower-resolution duplicates and
-  collapsed (their bytes remain in `originals/`). Final set archive:
-  `output/stern-fallout-final-premium-le.zip` (about 123 MB).
+- **Final deduplicated set (`finalize`):** `output/stern-fallout/final/` — 63 processed PNGs
+  (28 Premium in `premium/`, 35 Limited Edition in `limited-edition/`), one per cluster, with
+  `final/manifest.json` (original and PNG SHA-256, dimensions, source URL/page/evidence, merge
+  reason, dHash distance, content correlation, collapsed members) and per-edition contact
+  sheets. Final sources: Stern official 24 (12 Premium + 12 LE) and Pinball Tycoon 39 (16
+  Premium details + 23 LE details); all 16 Operation Pinball originals were lower-resolution
+  duplicates and collapsed (their bytes remain in `originals/`). The final archive
+  `output/stern-fallout-final.zip` (about 265 MB) contains **only the 63 `.png` files** at
+  edition-relative paths; no `downloads/`, `originals/`, `processed/`, manifest or contact
+  sheets are in the ZIP. `--clean-work` (optional, not applied to the retained workspace) removes
+  regenerable working trees and keeps `originals/`; the separate `--discard-originals` flag
+  would also remove originals after ZIP CRC and manifest SHA-256 verification.
 - `report`, `manifest` (`asset-manifest.v1.json`, `playfield-map.v1.json`), `browser` (95 cards,
-  8 contact sheets, 388 links checked, 0 broken) and `package` (`output/stern-fallout-master-assets.zip`)
-  all succeeded. `acquisition-report`: 96 candidates, 95 eligible images, statuses
+  8 contact sheets, 388 links checked, 0 broken) and `package` all succeeded (the workspace ZIP
+  was superseded for delivery by the PNG-only finalize archive). `acquisition-report`: 96 candidates, 95 eligible images, statuses
   `{downloaded: 95}`, 0 failures, 0 inactive failures, 0 unapproved.
 
 ### What Run 3 does not prove

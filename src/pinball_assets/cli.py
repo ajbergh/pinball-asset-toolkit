@@ -22,6 +22,7 @@ from pinball_assets.core import (
 from pinball_assets.curation import acquisition_summary, curate
 from pinball_assets.detect import DEFAULT_CONFIDENCE_THRESHOLD, detect_workspace, write_detection
 from pinball_assets.discovery import write_discovery
+from pinball_assets.finalize import export_final
 from pinball_assets.geometry import rectify, write_rectification
 from pinball_assets.http import PublicClient
 from pinball_assets.machine import validate_machine
@@ -58,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         "command", choices=["init", "ingest", "process", "report", "package", "run",
                             "status", "discover", "download", "curate", "acquisition-report",
                             "analyze", "align", "detect", "rectify", "parts", "composite",
-                            "manifest", "browser", "overlays", "portfolio", "ui", "mcp", "info"]
+                            "manifest", "browser", "overlays", "portfolio", "finalize", "ui", "mcp", "info"]
     )
     parser.add_argument("--config", type=Path, help="Machine configuration YAML")
     parser.add_argument("--input", type=Path, help="Directory of local images to ingest")
@@ -79,6 +80,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="Confidence threshold for the detect command (default 0.6)")
     parser.add_argument("--asset", help="Asset id selector for the detect command")
     parser.add_argument("--reference", help="Reference asset id for the align command")
+    parser.add_argument("--clean-work", action="store_true",
+                        help="Remove regenerable work trees after finalize (keeps originals/, final/ and metadata/)")
+    parser.add_argument("--discard-originals", action="store_true",
+                        help="Also remove originals/ after finalize verifies the final ZIP and manifest SHA-256s")
+    parser.add_argument("--archive", type=Path,
+                        help="Output path for the final PNG-only ZIP (default: <output>/<workspace>-final.zip)")
     args = parser.parse_args(argv)
     if args.command == "ui":
         return _run_ui(args.port)
@@ -176,6 +183,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "manifest":
         outputs = write_manifests(folder, config)
         print(json.dumps({kind: path.name for kind, path in outputs.items()}, indent=2))
+        return 0
+    if args.command == "finalize":
+        result = export_final(folder, config, clean_work=args.clean_work,
+                              discard_originals=args.discard_originals,
+                              archive_path=args.archive)
+        print(json.dumps(result, indent=2))
         return 0
     if args.command == "browser":
         result = build_browser(folder, config)
